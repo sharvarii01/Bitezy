@@ -1,0 +1,1089 @@
+{
+  "users": [
+    {
+      "id": "user-admin",
+      "email": "admin@bitezy.com",
+      "passwordHash": "password123",
+      "name": "System Admin",
+      "role": "ADMIN",
+      "isActive": true
+    },
+    {
+      "id": "user-customer",
+      "email": "customer@bitezy.com",
+      "passwordHash": "password123",
+      "name": "Rahul Sharma",
+      "role": "CUSTOMER",
+      "isActive": true
+    },
+    {
+      "id": "user-chef",
+      "email": "chef@bitezy.com",
+      "passwordHash": "password123",
+      "name": "Sunita Patil",
+      "role": "HOME_CHEF",
+      "isActive": true
+    },
+    {
+      "id": "user-chef-south",
+      "email": "southchef@bitezy.com",
+      "passwordHash": "password123",
+      "name": "Priya Nair",
+      "role": "HOME_CHEF",
+      "isActive": true
+    },
+    {
+      "id": "user-chef-healthy",
+      "email": "healthychef@bitezy.com",
+      "passwordHash": "password123",
+      "name": "Meera Kapoor",
+      "role": "HOME_CHEF",
+      "isActive": true
+    },
+    {
+      "id": "user-chef-italian",
+      "email": "italianchef@bitezy.com",
+      "passwordHash": "password123",
+      "name": "Luigi Moretti",
+      "role": "HOME_CHEF",
+      "isActive": true
+    },
+    {
+      "id": "user-restaurant",
+      "email": "restaurant@bitezy.com",
+      "passwordHash": "password123",
+      "name": "Kabir Malhotra",
+      "role": "RESTAURANT_OWNER",
+      "isActive": true
+    },
+    {
+      "id": "user-rest-pizza",
+      "email": "pizza@bitezy.com",
+      "passwordHash": "password123",
+      "name": "Marco Rossi",
+      "role": "RESTAURANT_OWNER",
+      "isActive": true
+    },
+    {
+      "id": "user-rest-asian",
+      "email": "asian@bitezy.com",
+      "passwordHash": "password123",
+      "name": "Kenji Chen",
+      "role": "RESTAURANT_OWNER",
+      "isActive": true
+    },
+    {
+      "id": "user-rest-bakery",
+      "email": "bakery@bitezy.com",
+      "passwordHash": "password123",
+      "name": "Sophie Dupont",
+      "role": "RESTAURANT_OWNER",
+      "isActive": true
+    },
+    {
+      "id": "user-delivery",
+      "email": "delivery@bitezy.com",
+      "passwordHash": "password123",
+      "name": "Amit Kumar",
+      "role": "DELIVERY_PARTNER",
+      "isActive": true
+    }
+  ],
+  "customers": [
+    {
+      "id": "cust-1",
+      "userId": "user-customer",
+      "referralCode": "BITEZY100",
+      "loyaltyPoints": 215,
+      "updatedAt": "2026-06-13T15:19:07.876Z"
+    }
+  ],
+  "homeChefs": [
+    {
+      "id": "chef-1",
+      "userId": "user-chef",
+      "kitchenName": "Sunita's Maharashtrian Rasoi",
+      "bio": "Authentic home-cooked Maharashtrian meals prepared with love and organic spices.",
+      "specialties": [
+        "Puran Poli",
+        "Maharashtrian Veg Thali",
+        "Ukdiche Modak"
+      ],
+      "kitchenPhotos": [
+        "https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=600"
+      ],
+      "isVerified": true,
+      "isAvailable": true,
+      "availabilityStart": "09:00",
+      "availabilityEnd": "21:00",
+      "rating": 4.8
+    },
+    {
+      "id": "chef-south",
+      "userId": "user-chef-south",
+      "kitchenName": "Priya's South Indian Kitchen",
+      "bio": "Traditional South Indian breakfast and meals cooked fresh daily using family recipes.",
+      "specialties": [
+        "Ghee Butter Masala Dosa",
+        "Rava Idli",
+        "Medu Vada"
+      ],
+      "kitchenPhotos": [
+        "https://images.unsplash.com/photo-1615937657715-bc7b4b7962c1?w=600"
+      ],
+      "isVerified": true,
+      "isAvailable": true,
+      "availabilityStart": "07:00",
+      "availabilityEnd": "20:00",
+      "rating": 4.9
+    },
+    {
+      "id": "chef-healthy",
+      "userId": "user-chef-healthy",
+      "kitchenName": "Meera's Healthy Bites",
+      "bio": "Nutritious, high-protein, and calorie-counted salads and bowls for healthy living.",
+      "specialties": [
+        "Quinoa Sprouts Salad",
+        "Avocado Chickpea Salad"
+      ],
+      "kitchenPhotos": [
+        "https://images.unsplash.com/photo-1498837167922-ddd27525d352?w=600"
+      ],
+      "isVerified": true,
+      "isAvailable": true,
+      "availabilityStart": "08:00",
+      "availabilityEnd": "22:00",
+      "rating": 4.7
+    },
+    {
+      "id": "chef-italian",
+      "userId": "user-chef-italian",
+      "kitchenName": "Luigi's Homemade Pasta",
+      "bio": "Gourmet artisanal Italian pasta, lasagnas and fresh breads made from scratch.",
+      "specialties": [
+        "Creamy Alfredo Pasta",
+        "Homemade Lasagna"
+      ],
+      "kitchenPhotos": [
+        "https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=600"
+      ],
+      "isVerified": true,
+      "isAvailable": true,
+      "availabilityStart": "11:00",
+      "availabilityEnd": "22:00",
+      "rating": 4.8
+    }
+  ],
+  "restaurants": [
+    {
+      "id": "rest-1",
+      "userId": "user-restaurant",
+      "name": "The Grand Tandoor",
+      "address": "Shop No 4, Link Road, Mumbai",
+      "cuisineType": [
+        "North Indian",
+        "Mughlai",
+        "Tandoori"
+      ],
+      "rating": 4.5,
+      "isVerified": true,
+      "isAvailable": true
+    },
+    {
+      "id": "rest-pizza",
+      "userId": "user-rest-pizza",
+      "name": "La Piazza Pizzeria",
+      "address": "High Street Mall, Mumbai",
+      "cuisineType": [
+        "Italian",
+        "Pizza",
+        "Garlic Bread"
+      ],
+      "rating": 4.6,
+      "isVerified": true,
+      "isAvailable": true
+    },
+    {
+      "id": "rest-asian",
+      "userId": "user-rest-asian",
+      "name": "Golden Dragon",
+      "address": "Linking Road, Bandra, Mumbai",
+      "cuisineType": [
+        "Chinese",
+        "Thai",
+        "Pan-Asian"
+      ],
+      "rating": 4.4,
+      "isVerified": true,
+      "isAvailable": true
+    },
+    {
+      "id": "rest-bakery",
+      "userId": "user-rest-bakery",
+      "name": "Sweet Delights Bakery",
+      "address": "Bandra Reclamation, Mumbai",
+      "cuisineType": [
+        "Desserts",
+        "Cakes",
+        "Bakery"
+      ],
+      "rating": 4.7,
+      "isVerified": true,
+      "isAvailable": true
+    }
+  ],
+  "foodItems": [
+    {
+      "id": "food-1",
+      "name": "Grand Maharashtrian Veg Thali",
+      "description": "Includes Bhakri, Pithla, Thecha, Varan Bhaat, Solkadhi, and sweet Modak.",
+      "price": 180,
+      "image": "https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": true,
+      "isHomemade": true,
+      "availableQty": 7,
+      "isAvailable": true,
+      "homeChefId": "chef-1",
+      "categoryId": "cat-1",
+      "createdAt": "2026-06-13T15:14:38.225Z",
+      "updatedAt": "2026-06-13T15:19:07.869Z"
+    },
+    {
+      "id": "food-6a",
+      "name": "Homemade Ghee Butter Masala Dosa",
+      "description": "Crispy rice crepe with spiced potato filling, served with piping hot Sambar and coconut chutney.",
+      "price": 95,
+      "image": "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": false,
+      "isHomemade": true,
+      "availableQty": 18,
+      "isAvailable": true,
+      "homeChefId": "chef-south",
+      "categoryId": "cat-6",
+      "createdAt": "2026-06-13T15:13:38.225Z",
+      "updatedAt": "2026-06-13T15:13:38.225Z"
+    },
+    {
+      "id": "food-4",
+      "name": "Butter Chicken Dum Biryani",
+      "description": "Boneless tandoori chicken cooked in creamy tomato butter sauce, served with Basmati rice.",
+      "price": 299,
+      "image": "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=400",
+      "isVeg": false,
+      "isNonVeg": true,
+      "isHealthy": false,
+      "isHomemade": false,
+      "availableQty": 40,
+      "isAvailable": true,
+      "restaurantId": "rest-1",
+      "categoryId": "cat-2",
+      "createdAt": "2026-06-13T15:12:38.225Z",
+      "updatedAt": "2026-06-13T15:12:38.225Z"
+    },
+    {
+      "id": "food-8b",
+      "name": "Homemade Creamy Alfredo White Pasta",
+      "description": "Penne pasta tossed in a rich, buttery garlic cream sauce with fresh mushrooms and broccoli.",
+      "price": 190,
+      "image": "https://images.unsplash.com/photo-1645112411341-6c4fd023714a?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": false,
+      "isHomemade": true,
+      "availableQty": 15,
+      "isAvailable": true,
+      "homeChefId": "chef-italian",
+      "categoryId": "cat-8",
+      "createdAt": "2026-06-13T15:11:38.225Z",
+      "updatedAt": "2026-06-13T15:11:38.225Z"
+    },
+    {
+      "id": "food-5",
+      "name": "Quinoa Sprouts Protein Salad",
+      "description": "High-protein diet friendly salad tossed with lemon juice, cucumber, tomatoes and mixed sprouts.",
+      "price": 150,
+      "image": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": true,
+      "isHomemade": true,
+      "availableQty": 15,
+      "isAvailable": true,
+      "homeChefId": "chef-healthy",
+      "categoryId": "cat-3",
+      "createdAt": "2026-06-13T15:10:38.225Z",
+      "updatedAt": "2026-06-13T15:10:38.225Z"
+    },
+    {
+      "id": "food-7a",
+      "name": "Wok-Tossed Schezwan Hakka Noodles",
+      "description": "Noodles tossed in hot Schezwan sauce with julienned peppers, spring onion, and carrots.",
+      "price": 155,
+      "image": "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": false,
+      "isHomemade": false,
+      "availableQty": 45,
+      "isAvailable": true,
+      "restaurantId": "rest-asian",
+      "categoryId": "cat-7",
+      "createdAt": "2026-06-13T15:09:38.225Z",
+      "updatedAt": "2026-06-13T15:09:38.225Z"
+    },
+    {
+      "id": "food-8a",
+      "name": "Garden Fresh Veggie Cheese Pizza (10\")",
+      "description": "Crispy base topped with rich tomato sauce, green capsicum, red onions, sweet corn, and mozzarella.",
+      "price": 290,
+      "image": "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": false,
+      "isHomemade": false,
+      "availableQty": 25,
+      "isAvailable": true,
+      "restaurantId": "rest-pizza",
+      "categoryId": "cat-8",
+      "createdAt": "2026-06-13T15:08:38.225Z",
+      "updatedAt": "2026-06-13T15:08:38.225Z"
+    },
+    {
+      "id": "food-9a",
+      "name": "Grated Carrot Halwa (Gajar Halwa)",
+      "description": "Slow-cooked sweet grated carrots simmered in thickened milk, sugar, ghee, and cashew garnishes.",
+      "price": 90,
+      "image": "https://images.unsplash.com/photo-1601050690597-df056fb4ce78?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": false,
+      "isHomemade": true,
+      "availableQty": 25,
+      "isAvailable": true,
+      "homeChefId": "chef-1",
+      "categoryId": "cat-9",
+      "createdAt": "2026-06-13T15:07:38.225Z",
+      "updatedAt": "2026-06-13T15:07:38.225Z"
+    },
+    {
+      "id": "food-1b",
+      "name": "Premium Punjabi Thali",
+      "description": "Paneer Butter Masala, Dal Makhani, Mix Veg, 2 Butter Rotis, Rice, and Gulab Jamun.",
+      "price": 210,
+      "image": "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": false,
+      "isHomemade": true,
+      "availableQty": 12,
+      "isAvailable": true,
+      "homeChefId": "chef-1",
+      "categoryId": "cat-1",
+      "createdAt": "2026-06-13T15:06:38.225Z",
+      "updatedAt": "2026-06-13T15:06:38.225Z"
+    },
+    {
+      "id": "food-6b",
+      "name": "Steamed Rava Idli with Podi (4 pcs)",
+      "description": "Soft and healthy semolina idlis coated with flavorful gunpowder podi and pure ghee.",
+      "price": 70,
+      "image": "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": true,
+      "isHomemade": true,
+      "availableQty": 21,
+      "isAvailable": true,
+      "homeChefId": "chef-south",
+      "categoryId": "cat-6",
+      "createdAt": "2026-06-13T15:05:38.225Z",
+      "updatedAt": "2026-06-13T15:15:31.829Z"
+    },
+    {
+      "id": "food-3",
+      "name": "Paneer Tikka Masala Biryani",
+      "description": "Fresh cottage cheese cubes grilled and cooked in rich spiced tandoori gravy with basmati rice.",
+      "price": 260,
+      "image": "https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": false,
+      "isHomemade": false,
+      "availableQty": 50,
+      "isAvailable": true,
+      "restaurantId": "rest-1",
+      "categoryId": "cat-2",
+      "createdAt": "2026-06-13T15:04:38.225Z",
+      "updatedAt": "2026-06-13T15:04:38.225Z"
+    },
+    {
+      "id": "food-2",
+      "name": "Puran Poli (Set of 2)",
+      "description": "Soft Indian flatbread filled with sweet chana dal and jaggery stuffings, cooked with pure ghee.",
+      "price": 90,
+      "image": "https://images.unsplash.com/photo-1626132647523-66f5bf380027?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": false,
+      "isHomemade": true,
+      "availableQty": 25,
+      "isAvailable": true,
+      "homeChefId": "chef-1",
+      "categoryId": "cat-4",
+      "createdAt": "2026-06-13T15:03:38.225Z",
+      "updatedAt": "2026-06-13T15:03:38.225Z"
+    },
+    {
+      "id": "food-5a",
+      "name": "Student Special Veg Tiffin Pack",
+      "description": "3 Chapati, 1 Dry Sabji, 1 Gravy Sabji, Dal, Rice, Salad. Homestyle spices, less oil.",
+      "price": 120,
+      "image": "https://images.unsplash.com/photo-1606787366850-de6330128bfc?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": true,
+      "isHomemade": true,
+      "availableQty": 30,
+      "isAvailable": true,
+      "homeChefId": "chef-1",
+      "categoryId": "cat-5",
+      "createdAt": "2026-06-13T15:02:38.225Z",
+      "updatedAt": "2026-06-13T15:02:38.225Z"
+    },
+    {
+      "id": "food-7b",
+      "name": "Spicy Chili Garlic Chicken Noodles",
+      "description": "Noodles griddled with shredded chicken, chili garlic sauce, bell peppers, and fresh cilantro.",
+      "price": 185,
+      "image": "https://images.unsplash.com/photo-1552611052-33e04de081de?w=400",
+      "isVeg": false,
+      "isNonVeg": true,
+      "isHealthy": false,
+      "isHomemade": false,
+      "availableQty": 30,
+      "isAvailable": true,
+      "restaurantId": "rest-asian",
+      "categoryId": "cat-7",
+      "createdAt": "2026-06-13T15:01:38.225Z",
+      "updatedAt": "2026-06-13T15:01:38.225Z"
+    },
+    {
+      "id": "food-9b",
+      "name": "Ukdiche Modak (Sweet Dumplings)",
+      "description": "Maharashtrian steamed sweet dumplings filled with sweet coconut-jaggery stuffing.",
+      "price": 120,
+      "image": "https://images.unsplash.com/photo-1505253716362-afaea1d3d1af?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": true,
+      "isHomemade": true,
+      "availableQty": 20,
+      "isAvailable": true,
+      "homeChefId": "chef-1",
+      "categoryId": "cat-9",
+      "createdAt": "2026-06-13T15:00:38.225Z",
+      "updatedAt": "2026-06-13T15:00:38.225Z"
+    },
+    {
+      "id": "food-3b",
+      "name": "Avocado Chickpea Salad Bowl",
+      "description": "Rich avocado slices, chickpeas, cucumber, cherry tomatoes, and feta cheese dressed in olive oil.",
+      "price": 180,
+      "image": "https://images.unsplash.com/photo-1540420773420-3366772f4999?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": true,
+      "isHomemade": true,
+      "availableQty": 10,
+      "isAvailable": true,
+      "homeChefId": "chef-healthy",
+      "categoryId": "cat-3",
+      "createdAt": "2026-06-13T14:59:38.225Z",
+      "updatedAt": "2026-06-13T14:59:38.225Z"
+    },
+    {
+      "id": "food-4b",
+      "name": "Garlic Butter Naan (Set of 2)",
+      "description": "Tandoor-baked flatbread topped with minced garlic and butter.",
+      "price": 70,
+      "image": "https://images.unsplash.com/photo-1508746829417-e6f548d8d6ed?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": false,
+      "isHomemade": false,
+      "availableQty": 60,
+      "isAvailable": true,
+      "restaurantId": "rest-1",
+      "categoryId": "cat-4",
+      "createdAt": "2026-06-13T14:58:38.225Z",
+      "updatedAt": "2026-06-13T14:58:38.225Z"
+    },
+    {
+      "id": "food-5b",
+      "name": "Corporate Executive Veg Tiffin Pack",
+      "description": "Paneer Sabji, Seasonal Veg, Dal Tadka, Jeera Rice, 3 Phulkas, Salad, Pickle, and Sweet.",
+      "price": 140,
+      "image": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": true,
+      "isHomemade": true,
+      "availableQty": 25,
+      "isAvailable": true,
+      "homeChefId": "chef-1",
+      "categoryId": "cat-5",
+      "createdAt": "2026-06-13T14:57:38.225Z",
+      "updatedAt": "2026-06-13T14:57:38.225Z"
+    },
+    {
+      "id": "food-6c",
+      "name": "Crispy Medu Vada (3 pcs)",
+      "description": "Crispy deep-fried lentil donuts served with fresh coconut chutney and spicy lentil stew.",
+      "price": 80,
+      "image": "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": false,
+      "isHomemade": false,
+      "availableQty": 50,
+      "isAvailable": true,
+      "restaurantId": "rest-1",
+      "categoryId": "cat-6",
+      "createdAt": "2026-06-13T14:56:38.225Z",
+      "updatedAt": "2026-06-13T14:56:38.225Z"
+    },
+    {
+      "id": "food-7c",
+      "name": "Classic Steamed Veg Momos (6 pcs)",
+      "description": "Delicate hand-folded steamed dumplings filled with finely chopped cabbage, carrots, and onions.",
+      "price": 110,
+      "image": "https://images.unsplash.com/photo-1563245372-f21724e3856d?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": true,
+      "isHomemade": true,
+      "availableQty": 20,
+      "isAvailable": true,
+      "homeChefId": "chef-healthy",
+      "categoryId": "cat-7",
+      "createdAt": "2026-06-13T14:55:38.226Z",
+      "updatedAt": "2026-06-13T14:55:38.226Z"
+    },
+    {
+      "id": "food-5c",
+      "name": "Corporate Executive Chicken Tiffin Pack",
+      "description": "Chicken Masala Gravy, Seasonal Veg Dry, Dal, Rice, 3 Phulkas, Salad, and Sweet.",
+      "price": 170,
+      "image": "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?w=400",
+      "isVeg": false,
+      "isNonVeg": true,
+      "isHealthy": false,
+      "isHomemade": true,
+      "availableQty": 20,
+      "isAvailable": true,
+      "homeChefId": "chef-1",
+      "categoryId": "cat-5",
+      "createdAt": "2026-06-13T14:54:38.226Z",
+      "updatedAt": "2026-06-13T14:54:38.226Z"
+    },
+    {
+      "id": "food-4c",
+      "name": "Aloo Paratha with Curd & Pickle",
+      "description": "Flaky flatbread stuffed with spiced mashed potatoes, griddled with ghee.",
+      "price": 110,
+      "image": "https://images.unsplash.com/photo-1601050690597-df056fb4ce78?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": false,
+      "isHomemade": true,
+      "availableQty": 20,
+      "isAvailable": true,
+      "homeChefId": "chef-1",
+      "categoryId": "cat-4",
+      "createdAt": "2026-06-13T14:53:38.226Z",
+      "updatedAt": "2026-06-13T14:53:38.226Z"
+    },
+    {
+      "id": "food-2c",
+      "name": "Lucknowi Dum Chicken Biryani",
+      "description": "Aromatic Basmati rice layered with slow-cooked spiced chicken, fried onions, and saffron.",
+      "price": 270,
+      "image": "https://images.unsplash.com/photo-1633945274405-b6c8069047b0?w=400",
+      "isVeg": false,
+      "isNonVeg": true,
+      "isHealthy": false,
+      "isHomemade": true,
+      "availableQty": 15,
+      "isAvailable": true,
+      "homeChefId": "chef-1",
+      "categoryId": "cat-2",
+      "createdAt": "2026-06-13T14:52:38.226Z",
+      "updatedAt": "2026-06-13T14:52:38.226Z"
+    },
+    {
+      "id": "food-9c",
+      "name": "Classic Hot Chocolate Brownie",
+      "description": "Rich, dense, warm chocolate brownie loaded with chocolate chips, served fresh.",
+      "price": 140,
+      "image": "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=400",
+      "isVeg": true,
+      "isNonVeg": false,
+      "isHealthy": false,
+      "isHomemade": false,
+      "availableQty": 40,
+      "isAvailable": true,
+      "restaurantId": "rest-bakery",
+      "categoryId": "cat-9",
+      "createdAt": "2026-06-13T14:51:38.226Z",
+      "updatedAt": "2026-06-13T14:51:38.226Z"
+    }
+  ],
+  "categories": [
+    {
+      "id": "cat-1",
+      "name": "Homemade Veg Thali",
+      "image": "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=400"
+    },
+    {
+      "id": "cat-2",
+      "name": "Biryani & Pulao",
+      "image": "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=400"
+    },
+    {
+      "id": "cat-3",
+      "name": "Healthy Salads",
+      "image": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400"
+    },
+    {
+      "id": "cat-4",
+      "name": "Regional Breads",
+      "image": "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400"
+    },
+    {
+      "id": "cat-5",
+      "name": "Tiffin Special",
+      "image": "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?w=400"
+    },
+    {
+      "id": "cat-6",
+      "name": "South Indian",
+      "image": "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=400"
+    },
+    {
+      "id": "cat-7",
+      "name": "Chinese & Pan-Asian",
+      "image": "https://images.unsplash.com/photo-1563245372-f21724e3856d?w=400"
+    },
+    {
+      "id": "cat-8",
+      "name": "Italian & Pizza",
+      "image": "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=400"
+    },
+    {
+      "id": "cat-9",
+      "name": "Desserts & Sweets",
+      "image": "https://images.unsplash.com/photo-1587314168485-3236d6710814?w=400"
+    }
+  ],
+  "orders": [
+    {
+      "id": "ve4vz6i",
+      "createdAt": "2026-06-13T15:15:16.371Z",
+      "updatedAt": "2026-06-13T15:15:16.371Z",
+      "orderNumber": "BTZ-1781363716370-675",
+      "customerId": "cust-1",
+      "status": "PENDING",
+      "totalAmount": 360,
+      "taxAmount": 18,
+      "deliveryFee": 153,
+      "discountAmount": 0,
+      "netAmount": 531,
+      "deliveryAddressId": "addr-2",
+      "homeChefId": "chef-1",
+      "items": {
+        "create": [
+          {
+            "foodItemId": "food-1",
+            "quantity": 2,
+            "price": 180
+          }
+        ]
+      }
+    },
+    {
+      "id": "pkfljb7",
+      "createdAt": "2026-06-13T15:15:31.831Z",
+      "updatedAt": "2026-06-13T15:17:06.340Z",
+      "orderNumber": "BTZ-1781363731831-278",
+      "customerId": "cust-1",
+      "status": "DELIVERED",
+      "totalAmount": 70,
+      "taxAmount": 3.5,
+      "deliveryFee": 153,
+      "discountAmount": 0,
+      "netAmount": 226.5,
+      "deliveryAddressId": "addr-2",
+      "homeChefId": "chef-south",
+      "items": {
+        "create": [
+          {
+            "foodItemId": "food-6b",
+            "quantity": 1,
+            "price": 70
+          }
+        ]
+      }
+    },
+    {
+      "id": "ycl95sf",
+      "createdAt": "2026-06-13T15:19:07.873Z",
+      "updatedAt": "2026-06-13T15:20:24.136Z",
+      "orderNumber": "BTZ-1781363947872-803",
+      "customerId": "cust-1",
+      "status": "DELIVERED",
+      "totalAmount": 180,
+      "taxAmount": 0,
+      "deliveryFee": 25,
+      "discountAmount": 0,
+      "netAmount": 205,
+      "deliveryAddressId": "addr-1",
+      "homeChefId": "chef-1",
+      "items": {
+        "create": [
+          {
+            "foodItemId": "food-1",
+            "quantity": 1,
+            "price": 180
+          }
+        ]
+      }
+    }
+  ],
+  "orderItems": [],
+  "payments": [
+    {
+      "id": "e3q5dl8",
+      "createdAt": "2026-06-13T15:15:16.374Z",
+      "updatedAt": "2026-06-13T15:15:16.374Z",
+      "orderId": "ve4vz6i",
+      "paymentMethod": "RAZORPAY",
+      "amount": 531,
+      "status": "PENDING"
+    },
+    {
+      "id": "2ax44hd",
+      "createdAt": "2026-06-13T15:15:31.834Z",
+      "updatedAt": "2026-06-13T15:17:06.344Z",
+      "orderId": "pkfljb7",
+      "paymentMethod": "RAZORPAY",
+      "amount": 226.5,
+      "status": "COMPLETED"
+    },
+    {
+      "id": "5az8kuw",
+      "createdAt": "2026-06-13T15:19:07.875Z",
+      "updatedAt": "2026-06-13T15:20:24.138Z",
+      "orderId": "ycl95sf",
+      "paymentMethod": "COD",
+      "amount": 205,
+      "status": "COMPLETED"
+    }
+  ],
+  "addresses": [
+    {
+      "id": "addr-1",
+      "customerId": "cust-1",
+      "title": "Home Address",
+      "addressLine": "Apt 402, Sunshine Heights, Bandra West",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "postalCode": "400050",
+      "latitude": 19.054,
+      "longitude": 72.829,
+      "isDefault": true
+    },
+    {
+      "id": "addr-2",
+      "customerId": "cust-1",
+      "title": "Office Address",
+      "addressLine": "Floor 12, Maker Chambers, Nariman Point",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "postalCode": "400021",
+      "latitude": 18.927,
+      "longitude": 72.82,
+      "isDefault": false
+    }
+  ],
+  "deliveryPartners": [
+    {
+      "id": "del-1",
+      "userId": "user-delivery",
+      "vehicleType": "Motorcycle",
+      "licenseNumber": "MH-12-AB-1234",
+      "isVerified": true,
+      "isOnline": true,
+      "latitude": 19.076,
+      "longitude": 72.877,
+      "rating": 4.9
+    }
+  ],
+  "reviews": [],
+  "notifications": [
+    {
+      "id": "254ja0e",
+      "createdAt": "2026-06-13T15:15:16.379Z",
+      "updatedAt": "2026-06-13T15:15:16.379Z",
+      "userId": "user-chef",
+      "title": "New Order Received",
+      "message": "You have received a new order BTZ-1781363716370-675 for Rs. 531."
+    },
+    {
+      "id": "uktbsf6",
+      "createdAt": "2026-06-13T15:15:31.838Z",
+      "updatedAt": "2026-06-13T15:15:31.838Z",
+      "userId": "user-chef-south",
+      "title": "New Order Received",
+      "message": "You have received a new order BTZ-1781363731831-278 for Rs. 226.5."
+    },
+    {
+      "id": "fvhew4i",
+      "createdAt": "2026-06-13T15:15:42.074Z",
+      "updatedAt": "2026-06-13T15:15:42.074Z",
+      "userId": "user-customer",
+      "title": "Order Status Updated",
+      "message": "Your order BTZ-1781363731831-278 is now ACCEPTED."
+    },
+    {
+      "id": "98kfr8a",
+      "createdAt": "2026-06-13T15:15:46.990Z",
+      "updatedAt": "2026-06-13T15:15:46.990Z",
+      "userId": "user-customer",
+      "title": "Order Status Updated",
+      "message": "Your order BTZ-1781363731831-278 is now PREPARING."
+    },
+    {
+      "id": "t3zm9vu",
+      "createdAt": "2026-06-13T15:16:00.122Z",
+      "updatedAt": "2026-06-13T15:16:00.122Z",
+      "userId": "user-customer",
+      "title": "Order Status Updated",
+      "message": "Your order BTZ-1781363731831-278 is now OUT_FOR_DELIVERY."
+    },
+    {
+      "id": "8nqob64",
+      "createdAt": "2026-06-13T15:17:06.356Z",
+      "updatedAt": "2026-06-13T15:17:06.356Z",
+      "userId": "user-customer",
+      "title": "Order Status Updated",
+      "message": "Your order BTZ-1781363731831-278 is now DELIVERED."
+    },
+    {
+      "id": "2v084dk",
+      "createdAt": "2026-06-13T15:19:07.877Z",
+      "updatedAt": "2026-06-13T15:19:07.877Z",
+      "userId": "user-chef",
+      "title": "New Order Received",
+      "message": "You have received a new order BTZ-1781363947872-803 for Rs. 205."
+    },
+    {
+      "id": "6yizp19",
+      "createdAt": "2026-06-13T15:19:12.025Z",
+      "updatedAt": "2026-06-13T15:19:12.025Z",
+      "userId": "user-customer",
+      "title": "Order Status Updated",
+      "message": "Your order BTZ-1781363947872-803 is now ACCEPTED."
+    },
+    {
+      "id": "49nbad6",
+      "createdAt": "2026-06-13T15:19:15.568Z",
+      "updatedAt": "2026-06-13T15:19:15.568Z",
+      "userId": "user-customer",
+      "title": "Order Status Updated",
+      "message": "Your order BTZ-1781363947872-803 is now PREPARING."
+    },
+    {
+      "id": "4f6vxk5",
+      "createdAt": "2026-06-13T15:19:16.592Z",
+      "updatedAt": "2026-06-13T15:19:16.592Z",
+      "userId": "user-customer",
+      "title": "Order Status Updated",
+      "message": "Your order BTZ-1781363947872-803 is now OUT_FOR_DELIVERY."
+    },
+    {
+      "id": "kw28e5v",
+      "createdAt": "2026-06-13T15:20:24.151Z",
+      "updatedAt": "2026-06-13T15:20:24.151Z",
+      "userId": "user-customer",
+      "title": "Order Status Updated",
+      "message": "Your order BTZ-1781363947872-803 is now DELIVERED."
+    }
+  ],
+  "coupons": [
+    {
+      "id": "c-1",
+      "code": "WELCOME50",
+      "discountType": "PERCENTAGE",
+      "discountVal": 50,
+      "minOrderVal": 150,
+      "maxDiscount": 100,
+      "expiresAt": "2026-07-13T15:14:38.226Z",
+      "isActive": true
+    },
+    {
+      "id": "c-2",
+      "code": "FLAT100",
+      "discountType": "FLAT",
+      "discountVal": 100,
+      "minOrderVal": 350,
+      "maxDiscount": 100,
+      "expiresAt": "2026-07-13T15:14:38.226Z",
+      "isActive": true
+    }
+  ],
+  "wallets": [
+    {
+      "id": "w-admin",
+      "userId": "user-admin",
+      "balance": 5000
+    },
+    {
+      "id": "w-customer",
+      "userId": "user-customer",
+      "balance": 450
+    },
+    {
+      "id": "w-chef",
+      "userId": "user-chef",
+      "balance": 1412,
+      "updatedAt": "2026-06-13T15:20:24.149Z"
+    },
+    {
+      "id": "w-chef-south",
+      "userId": "user-chef-south",
+      "balance": 863,
+      "updatedAt": "2026-06-13T15:17:06.353Z"
+    },
+    {
+      "id": "w-chef-healthy",
+      "userId": "user-chef-healthy",
+      "balance": 950
+    },
+    {
+      "id": "w-chef-italian",
+      "userId": "user-chef-italian",
+      "balance": 600
+    },
+    {
+      "id": "w-rest",
+      "userId": "user-restaurant",
+      "balance": 3400
+    },
+    {
+      "id": "w-rest-pizza",
+      "userId": "user-rest-pizza",
+      "balance": 2100
+    },
+    {
+      "id": "w-rest-asian",
+      "userId": "user-rest-asian",
+      "balance": 1800
+    },
+    {
+      "id": "w-rest-bakery",
+      "userId": "user-rest-bakery",
+      "balance": 1500
+    },
+    {
+      "id": "w-del",
+      "userId": "user-delivery",
+      "balance": 350
+    }
+  ],
+  "earnings": [
+    {
+      "id": "uau9kzl",
+      "createdAt": "2026-06-13T15:17:06.346Z",
+      "updatedAt": "2026-06-13T15:17:06.346Z",
+      "homeChefId": "chef-south",
+      "amount": 70,
+      "commission": 7,
+      "netPay": 63,
+      "payoutStatus": "PENDING"
+    },
+    {
+      "id": "vqxitwl",
+      "createdAt": "2026-06-13T15:20:24.141Z",
+      "updatedAt": "2026-06-13T15:20:24.141Z",
+      "homeChefId": "chef-1",
+      "amount": 180,
+      "commission": 18,
+      "netPay": 162,
+      "payoutStatus": "PENDING"
+    }
+  ],
+  "kitchenVerifications": [
+    {
+      "id": "kv-1",
+      "homeChefId": "chef-1",
+      "fssaiNumber": "12345678901234",
+      "idProofUrl": "https://images.unsplash.com/photo-1554774853-aae0a22c8aa4?w=400",
+      "status": "APPROVED",
+      "notes": "Kitchen inspected online and verified successfully."
+    },
+    {
+      "id": "kv-2",
+      "homeChefId": "chef-south",
+      "fssaiNumber": "98765432101234",
+      "idProofUrl": "https://images.unsplash.com/photo-1554774853-aae0a22c8aa4?w=400",
+      "status": "APPROVED",
+      "notes": "South Indian Home Kitchen verified."
+    },
+    {
+      "id": "kv-3",
+      "homeChefId": "chef-healthy",
+      "fssaiNumber": "11223344556677",
+      "idProofUrl": "https://images.unsplash.com/photo-1554774853-aae0a22c8aa4?w=400",
+      "status": "APPROVED",
+      "notes": "Healthy Kitchen verified."
+    },
+    {
+      "id": "kv-4",
+      "homeChefId": "chef-italian",
+      "fssaiNumber": "22334455667788",
+      "idProofUrl": "https://images.unsplash.com/photo-1554774853-aae0a22c8aa4?w=400",
+      "status": "APPROVED",
+      "notes": "Italian Home Kitchen verified."
+    }
+  ],
+  "mealSubscriptions": [],
+  "wishlists": [],
+  "favorites": [],
+  "auditLogs": [
+    {
+      "id": "86yumk5",
+      "createdAt": "2026-06-13T15:15:16.381Z",
+      "updatedAt": "2026-06-13T15:15:16.381Z",
+      "userId": "user-customer",
+      "action": "Placed order BTZ-1781363716370-675 using RAZORPAY."
+    },
+    {
+      "id": "3h3m0yc",
+      "createdAt": "2026-06-13T15:15:31.840Z",
+      "updatedAt": "2026-06-13T15:15:31.840Z",
+      "userId": "user-customer",
+      "action": "Placed order BTZ-1781363731831-278 using RAZORPAY."
+    },
+    {
+      "id": "bov79pw",
+      "createdAt": "2026-06-13T15:19:07.879Z",
+      "updatedAt": "2026-06-13T15:19:07.879Z",
+      "userId": "user-customer",
+      "action": "Placed order BTZ-1781363947872-803 using COD."
+    }
+  ]
+}
