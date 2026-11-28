@@ -31,7 +31,7 @@ export default function FoodCard({ food }: FoodCardProps) {
       <div style={{ position: 'relative', overflow: 'hidden', height: 200, flexShrink: 0 }}>
         <img
           src={imgError
-            ? `https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&h=400&fit=crop`
+            ? `https://images.unsplash.com/photo-1625398407796-82650a8c135f?w=600&h=400&fit=crop`
             : food.image}
           alt={food.name}
           className="food-card-img"

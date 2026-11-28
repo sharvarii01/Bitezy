@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { FOOD_ITEMS, VENDORS, getVendorAnalytics } from '@/lib/data';
+import { FOOD_ITEMS, VENDORS, getVendorAnalytics, CATEGORIES } from '@/lib/data';
+import { FoodItem } from '@/types';
 import AnalyticsChart from '@/components/AnalyticsChart';
 
 const TABS = ['Overview', 'Analytics', 'Menu', 'Orders'] as const;
@@ -13,6 +14,18 @@ export default function RestaurantPage() {
   const { user, logout } = useAuth();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<Tab>('Overview');
+  const [foodsList, setFoodsList] = useState<FoodItem[]>(FOOD_ITEMS);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [newItem, setNewItem] = useState({
+    name: '',
+    category: 'Main Course',
+    cuisine: 'North Indian',
+    price: '',
+    image: 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=600&h=400&fit=crop',
+    description: '',
+    isVeg: true,
+    prepTime: '20',
+  });
 
   useEffect(() => {
     if (!user) { router.push('/'); return; }
@@ -22,8 +35,44 @@ export default function RestaurantPage() {
   if (!user) return null;
 
   const vendor = VENDORS.find(v => v.ownerId === user.id) || VENDORS[0];
-  const myFoods = FOOD_ITEMS.filter(f => f.vendorId === vendor.id);
+  const myFoods = foodsList.filter(f => f.vendorId === vendor.id);
   const analytics = getVendorAnalytics(vendor.id);
+
+  const handleAddItem = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newItem.name.trim() || !newItem.price) return;
+    const createdItem: FoodItem = {
+      id: `f-${Date.now()}`,
+      name: newItem.name.trim(),
+      description: newItem.description.trim() || 'Signature culinary preparation.',
+      price: Number(newItem.price) || 200,
+      image: newItem.image.trim() || 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=600&h=400&fit=crop',
+      category: newItem.category,
+      cuisine: newItem.cuisine,
+      vendorId: vendor.id,
+      vendorName: vendor.name,
+      vendorType: 'restaurant',
+      rating: 4.8,
+      ratingCount: 1,
+      isVeg: newItem.isVeg,
+      isSpicy: false,
+      prepTime: Number(newItem.prepTime) || 20,
+      tags: ['restaurant special', 'fresh'],
+      isAvailable: true,
+    };
+    setFoodsList(prev => [createdItem, ...prev]);
+    setIsAddModalOpen(false);
+    setNewItem({
+      name: '',
+      category: 'Main Course',
+      cuisine: 'North Indian',
+      price: '',
+      image: 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=600&h=400&fit=crop',
+      description: '',
+      isVeg: true,
+      prepTime: '20',
+    });
+  };
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg-dark)' }}>
@@ -311,7 +360,13 @@ export default function RestaurantPage() {
                   <h2 style={{ fontSize: 18, fontWeight: 700 }}>Your Menu Items</h2>
                   <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>{myFoods.length} items listed</p>
                 </div>
-                <button className="btn-primary">+ Add Item</button>
+                <button
+                  className="btn-primary"
+                  onClick={() => setIsAddModalOpen(true)}
+                  style={{ cursor: 'pointer' }}
+                >
+                  + Add Item
+                </button>
               </div>
               <div style={{
                 display: 'grid',
@@ -326,53 +381,75 @@ export default function RestaurantPage() {
                       border: '1px solid var(--border)',
                       borderRadius: 14,
                       overflow: 'hidden',
+                      transition: 'transform 0.2s ease',
                     }}
                   >
-                    <img
-                      src={food.image}
-                      alt={food.name}
-                      style={{ width: '100%', height: 150, objectFit: 'cover' }}
-                      onError={e => {
-                        (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&h=400&fit=crop';
-                      }}
-                    />
+                    <div style={{ position: 'relative', height: 160 }}>
+                      <img
+                        src={food.image}
+                        alt={food.name}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        onError={e => {
+                          (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=600&h=400&fit=crop';
+                        }}
+                      />
+                      <span style={{
+                        position: 'absolute', top: 10, right: 10,
+                        width: 18, height: 18,
+                        border: `2px solid ${food.isVeg ? '#10B981' : '#EF4444'}`,
+                        borderRadius: 3,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        background: 'rgba(0,0,0,0.6)',
+                      }}>
+                        <div style={{
+                          width: 8, height: 8, borderRadius: '50%',
+                          background: food.isVeg ? '#10B981' : '#EF4444',
+                        }} />
+                      </span>
+                    </div>
                     <div style={{ padding: 14 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                         <h3 style={{ fontSize: 14, fontWeight: 600, color: '#fff', flex: 1 }}>{food.name}</h3>
-                        <span style={{
-                          width: 18, height: 18,
-                          border: `2px solid ${food.isVeg ? '#10B981' : '#EF4444'}`,
-                          borderRadius: 3,
-                          display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          flexShrink: 0, marginLeft: 8,
-                        }}>
-                          <div style={{
-                            width: 8, height: 8, borderRadius: '50%',
-                            background: food.isVeg ? '#10B981' : '#EF4444',
-                          }} />
-                        </span>
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)', margin: '4px 0 10px' }}>
+                        {food.category} • {food.cuisine}
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
                         <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--orange-primary)' }}>₹{food.price}</span>
                         <div style={{ display: 'flex', gap: 8 }}>
-                          <button style={{
-                            padding: '6px 12px',
-                            background: 'rgba(59,130,246,0.1)',
-                            border: '1px solid rgba(59,130,246,0.3)',
-                            borderRadius: 8,
-                            color: '#3B82F6',
-                            cursor: 'pointer',
-                            fontSize: 12,
-                          }}>Edit</button>
-                          <button style={{
-                            padding: '6px 12px',
-                            background: food.isAvailable ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
-                            border: `1px solid ${food.isAvailable ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}`,
-                            borderRadius: 8,
-                            color: food.isAvailable ? '#10B981' : '#EF4444',
-                            cursor: 'pointer',
-                            fontSize: 12,
-                          }}>
+                          <button
+                            onClick={() => {
+                              const newPrice = prompt(`Update price for ${food.name}:`, String(food.price));
+                              if (newPrice && !isNaN(Number(newPrice))) {
+                                setFoodsList(prev => prev.map(f => f.id === food.id ? { ...f, price: Number(newPrice) } : f));
+                              }
+                            }}
+                            style={{
+                              padding: '6px 12px',
+                              background: 'rgba(59,130,246,0.1)',
+                              border: '1px solid rgba(59,130,246,0.3)',
+                              borderRadius: 8,
+                              color: '#3B82F6',
+                              cursor: 'pointer',
+                              fontSize: 12,
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => {
+                              setFoodsList(prev => prev.map(f => f.id === food.id ? { ...f, isAvailable: !f.isAvailable } : f));
+                            }}
+                            style={{
+                              padding: '6px 12px',
+                              background: food.isAvailable ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
+                              border: `1px solid ${food.isAvailable ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}`,
+                              borderRadius: 8,
+                              color: food.isAvailable ? '#10B981' : '#EF4444',
+                              cursor: 'pointer',
+                              fontSize: 12,
+                            }}
+                          >
                             {food.isAvailable ? '● On' : '● Off'}
                           </button>
                         </div>
@@ -381,6 +458,162 @@ export default function RestaurantPage() {
                   </div>
                 ))}
               </div>
+
+              {/* Add New Item Modal */}
+              {isAddModalOpen && (
+                <div style={{
+                  position: 'fixed', inset: 0,
+                  background: 'rgba(0,0,0,0.75)',
+                  backdropFilter: 'blur(6px)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  zIndex: 999, padding: 20,
+                }}>
+                  <div style={{
+                    background: '#1a1a1a',
+                    border: '1px solid var(--border)',
+                    borderRadius: 16,
+                    padding: 24,
+                    width: '100%',
+                    maxWidth: 480,
+                    boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                      <h3 style={{ fontSize: 18, fontWeight: 700, color: '#fff' }}>+ Add Menu Item</h3>
+                      <button
+                        onClick={() => setIsAddModalOpen(false)}
+                        style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 20, cursor: 'pointer' }}
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleAddItem} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                      <div>
+                        <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+                          Item Name *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={newItem.name}
+                          onChange={e => setNewItem({ ...newItem, name: e.target.value })}
+                          placeholder="e.g. Kadai Paneer"
+                          style={{
+                            width: '100%', padding: '10px 12px',
+                            background: '#222', border: '1px solid var(--border)',
+                            borderRadius: 8, color: '#fff', fontSize: 14,
+                          }}
+                        />
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                        <div>
+                          <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+                            Price (₹) *
+                          </label>
+                          <input
+                            type="number"
+                            required
+                            min="1"
+                            value={newItem.price}
+                            onChange={e => setNewItem({ ...newItem, price: e.target.value })}
+                            placeholder="280"
+                            style={{
+                              width: '100%', padding: '10px 12px',
+                              background: '#222', border: '1px solid var(--border)',
+                              borderRadius: 8, color: '#fff', fontSize: 14,
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+                            Category
+                          </label>
+                          <select
+                            value={newItem.category}
+                            onChange={e => setNewItem({ ...newItem, category: e.target.value })}
+                            style={{
+                              width: '100%', padding: '10px 12px',
+                              background: '#222', border: '1px solid var(--border)',
+                              borderRadius: 8, color: '#fff', fontSize: 14,
+                            }}
+                          >
+                            {CATEGORIES.filter(c => c !== 'All').map(c => (
+                              <option key={c} value={c}>{c}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+                          Image URL
+                        </label>
+                        <input
+                          type="url"
+                          value={newItem.image}
+                          onChange={e => setNewItem({ ...newItem, image: e.target.value })}
+                          placeholder="https://images.unsplash.com/..."
+                          style={{
+                            width: '100%', padding: '10px 12px',
+                            background: '#222', border: '1px solid var(--border)',
+                            borderRadius: 8, color: '#fff', fontSize: 14,
+                          }}
+                        />
+                      </div>
+
+                      <div>
+                        <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+                          Description
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={newItem.description}
+                          onChange={e => setNewItem({ ...newItem, description: e.target.value })}
+                          placeholder="Describe the dish ingredients, spices, and flavors..."
+                          style={{
+                            width: '100%', padding: '10px 12px',
+                            background: '#222', border: '1px solid var(--border)',
+                            borderRadius: 8, color: '#fff', fontSize: 14, resize: 'none',
+                          }}
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <label style={{ fontSize: 13, color: '#fff', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                          <input
+                            type="checkbox"
+                            checked={newItem.isVeg}
+                            onChange={e => setNewItem({ ...newItem, isVeg: e.target.checked })}
+                          />
+                          Pure Vegetarian
+                        </label>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 10 }}>
+                        <button
+                          type="button"
+                          onClick={() => setIsAddModalOpen(false)}
+                          style={{
+                            padding: '10px 16px', background: 'transparent',
+                            border: '1px solid var(--border)', borderRadius: 8,
+                            color: 'var(--text-secondary)', cursor: 'pointer',
+                          }}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          className="btn-primary"
+                          style={{ cursor: 'pointer', padding: '10px 20px' }}
+                        >
+                          Save Item
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
             </>
           )}
 
@@ -428,12 +661,11 @@ export default function RestaurantPage() {
                     <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--orange-primary)', marginBottom: 4 }}>
                       ₹{order.total}
                     </div>
-                    <span className={`badge ${
-                      order.status === 'Delivered' ? 'badge-green' :
-                      order.status === 'Preparing' ? 'badge-orange' :
-                      order.status === 'Out for Delivery' ? 'badge-blue' :
-                      'badge-purple'
-                    }`}>
+                    <span className={`badge ${order.status === 'Delivered' ? 'badge-green' :
+                        order.status === 'Preparing' ? 'badge-orange' :
+                          order.status === 'Out for Delivery' ? 'badge-blue' :
+                            'badge-purple'
+                      }`}>
                       {order.status}
                     </span>
                   </div>

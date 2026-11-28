@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { FOOD_ITEMS, VENDORS, getVendorAnalytics } from '@/lib/data';
+import { FOOD_ITEMS, VENDORS, getVendorAnalytics, CATEGORIES } from '@/lib/data';
+import { FoodItem } from '@/types';
 import AnalyticsChart from '@/components/AnalyticsChart';
 
 const TABS = ['Overview', 'Analytics', 'My Menu', 'Orders'] as const;
@@ -13,6 +14,18 @@ export default function ChefPage() {
   const { user, logout } = useAuth();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<Tab>('Overview');
+  const [foodsList, setFoodsList] = useState<FoodItem[]>(FOOD_ITEMS);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [newDish, setNewDish] = useState({
+    name: '',
+    category: 'Main Course',
+    cuisine: 'Maharashtrian',
+    price: '',
+    image: 'https://images.unsplash.com/photo-1625398407796-82650a8c135f?w=600&h=400&fit=crop',
+    description: '',
+    isVeg: true,
+    prepTime: '25',
+  });
 
   useEffect(() => {
     if (!user) { router.push('/'); return; }
@@ -22,8 +35,44 @@ export default function ChefPage() {
   if (!user) return null;
 
   const vendor = VENDORS.find(v => v.ownerId === user.id && v.type === 'chef') || VENDORS.find(v => v.type === 'chef')!;
-  const myFoods = FOOD_ITEMS.filter(f => f.vendorId === vendor.id);
+  const myFoods = foodsList.filter(f => f.vendorId === vendor.id);
   const analytics = getVendorAnalytics(vendor.id);
+
+  const handleAddDish = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newDish.name.trim() || !newDish.price) return;
+    const createdItem: FoodItem = {
+      id: `f-${Date.now()}`,
+      name: newDish.name.trim(),
+      description: newDish.description.trim() || 'Delicious freshly prepared home dish.',
+      price: Number(newDish.price) || 100,
+      image: newDish.image.trim() || 'https://images.unsplash.com/photo-1625398407796-82650a8c135f?w=600&h=400&fit=crop',
+      category: newDish.category,
+      cuisine: newDish.cuisine,
+      vendorId: vendor.id,
+      vendorName: vendor.name,
+      vendorType: 'chef',
+      rating: 4.8,
+      ratingCount: 1,
+      isVeg: newDish.isVeg,
+      isSpicy: false,
+      prepTime: Number(newDish.prepTime) || 25,
+      tags: ['homemade', 'fresh', 'new'],
+      isAvailable: true,
+    };
+    setFoodsList(prev => [createdItem, ...prev]);
+    setIsAddModalOpen(false);
+    setNewDish({
+      name: '',
+      category: 'Main Course',
+      cuisine: 'Maharashtrian',
+      price: '',
+      image: 'https://images.unsplash.com/photo-1625398407796-82650a8c135f?w=600&h=400&fit=crop',
+      description: '',
+      isVeg: true,
+      prepTime: '25',
+    });
+  };
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg-dark)' }}>
@@ -288,7 +337,13 @@ export default function ChefPage() {
                   <h2 style={{ fontSize: 18, fontWeight: 700 }}>Your Menu</h2>
                   <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>{myFoods.length} items</p>
                 </div>
-                <button className="btn-primary">+ Add New Dish</button>
+                <button
+                  className="btn-primary"
+                  onClick={() => setIsAddModalOpen(true)}
+                  style={{ cursor: 'pointer' }}
+                >
+                  + Add New Dish
+                </button>
               </div>
               <div style={{
                 display: 'grid',
@@ -303,15 +358,16 @@ export default function ChefPage() {
                       border: '1px solid var(--border)',
                       borderRadius: 14,
                       overflow: 'hidden',
+                      transition: 'transform 0.2s ease',
                     }}
                   >
-                    <div style={{ position: 'relative', height: 150 }}>
+                    <div style={{ position: 'relative', height: 160 }}>
                       <img
                         src={food.image}
                         alt={food.name}
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                         onError={e => {
-                          (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=600&h=400&fit=crop';
+                          (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1625398407796-82650a8c135f?w=600&h=400&fit=crop';
                         }}
                       />
                       <div style={{
@@ -336,24 +392,39 @@ export default function ChefPage() {
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ fontSize: 16, fontWeight: 700, color: '#10B981' }}>₹{food.price}</span>
                         <div style={{ display: 'flex', gap: 6 }}>
-                          <button style={{
-                            padding: '6px 12px',
-                            background: 'rgba(59,130,246,0.1)',
-                            border: '1px solid rgba(59,130,246,0.3)',
-                            borderRadius: 8,
-                            color: '#3B82F6',
-                            cursor: 'pointer',
-                            fontSize: 12,
-                          }}>Edit</button>
-                          <button style={{
-                            padding: '6px 12px',
-                            background: food.isAvailable ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
-                            border: `1px solid ${food.isAvailable ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}`,
-                            borderRadius: 8,
-                            color: food.isAvailable ? '#10B981' : '#EF4444',
-                            cursor: 'pointer',
-                            fontSize: 12,
-                          }}>
+                          <button
+                            onClick={() => {
+                              const newPrice = prompt(`Update price for ${food.name}:`, String(food.price));
+                              if (newPrice && !isNaN(Number(newPrice))) {
+                                setFoodsList(prev => prev.map(f => f.id === food.id ? { ...f, price: Number(newPrice) } : f));
+                              }
+                            }}
+                            style={{
+                              padding: '6px 12px',
+                              background: 'rgba(59,130,246,0.1)',
+                              border: '1px solid rgba(59,130,246,0.3)',
+                              borderRadius: 8,
+                              color: '#3B82F6',
+                              cursor: 'pointer',
+                              fontSize: 12,
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => {
+                              setFoodsList(prev => prev.map(f => f.id === food.id ? { ...f, isAvailable: !f.isAvailable } : f));
+                            }}
+                            style={{
+                              padding: '6px 12px',
+                              background: food.isAvailable ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
+                              border: `1px solid ${food.isAvailable ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}`,
+                              borderRadius: 8,
+                              color: food.isAvailable ? '#10B981' : '#EF4444',
+                              cursor: 'pointer',
+                              fontSize: 12,
+                            }}
+                          >
                             {food.isAvailable ? 'Available' : 'Off'}
                           </button>
                         </div>
@@ -362,6 +433,162 @@ export default function ChefPage() {
                   </div>
                 ))}
               </div>
+
+              {/* Add New Dish Modal */}
+              {isAddModalOpen && (
+                <div style={{
+                  position: 'fixed', inset: 0,
+                  background: 'rgba(0,0,0,0.75)',
+                  backdropFilter: 'blur(6px)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  zIndex: 999, padding: 20,
+                }}>
+                  <div style={{
+                    background: '#1a1a1a',
+                    border: '1px solid var(--border)',
+                    borderRadius: 16,
+                    padding: 24,
+                    width: '100%',
+                    maxWidth: 480,
+                    boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+                      <h3 style={{ fontSize: 18, fontWeight: 700, color: '#fff' }}>+ Add New Dish</h3>
+                      <button
+                        onClick={() => setIsAddModalOpen(false)}
+                        style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 20, cursor: 'pointer' }}
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleAddDish} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                      <div>
+                        <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+                          Dish Name *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={newDish.name}
+                          onChange={e => setNewDish({ ...newDish, name: e.target.value })}
+                          placeholder="e.g. Masala Bhakri"
+                          style={{
+                            width: '100%', padding: '10px 12px',
+                            background: '#222', border: '1px solid var(--border)',
+                            borderRadius: 8, color: '#fff', fontSize: 14,
+                          }}
+                        />
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                        <div>
+                          <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+                            Price (₹) *
+                          </label>
+                          <input
+                            type="number"
+                            required
+                            min="1"
+                            value={newDish.price}
+                            onChange={e => setNewDish({ ...newDish, price: e.target.value })}
+                            placeholder="120"
+                            style={{
+                              width: '100%', padding: '10px 12px',
+                              background: '#222', border: '1px solid var(--border)',
+                              borderRadius: 8, color: '#fff', fontSize: 14,
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+                            Category
+                          </label>
+                          <select
+                            value={newDish.category}
+                            onChange={e => setNewDish({ ...newDish, category: e.target.value })}
+                            style={{
+                              width: '100%', padding: '10px 12px',
+                              background: '#222', border: '1px solid var(--border)',
+                              borderRadius: 8, color: '#fff', fontSize: 14,
+                            }}
+                          >
+                            {CATEGORIES.filter(c => c !== 'All').map(c => (
+                              <option key={c} value={c}>{c}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+                          Image URL
+                        </label>
+                        <input
+                          type="url"
+                          value={newDish.image}
+                          onChange={e => setNewDish({ ...newDish, image: e.target.value })}
+                          placeholder="https://images.unsplash.com/..."
+                          style={{
+                            width: '100%', padding: '10px 12px',
+                            background: '#222', border: '1px solid var(--border)',
+                            borderRadius: 8, color: '#fff', fontSize: 14,
+                          }}
+                        />
+                      </div>
+
+                      <div>
+                        <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
+                          Description
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={newDish.description}
+                          onChange={e => setNewDish({ ...newDish, description: e.target.value })}
+                          placeholder="Describe your homemade delicacy..."
+                          style={{
+                            width: '100%', padding: '10px 12px',
+                            background: '#222', border: '1px solid var(--border)',
+                            borderRadius: 8, color: '#fff', fontSize: 14, resize: 'none',
+                          }}
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <label style={{ fontSize: 13, color: '#fff', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+                          <input
+                            type="checkbox"
+                            checked={newDish.isVeg}
+                            onChange={e => setNewDish({ ...newDish, isVeg: e.target.checked })}
+                          />
+                          Pure Vegetarian
+                        </label>
+                      </div>
+
+                      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 10 }}>
+                        <button
+                          type="button"
+                          onClick={() => setIsAddModalOpen(false)}
+                          style={{
+                            padding: '10px 16px', background: 'transparent',
+                            border: '1px solid var(--border)', borderRadius: 8,
+                            color: 'var(--text-secondary)', cursor: 'pointer',
+                          }}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          className="btn-primary"
+                          style={{ cursor: 'pointer', padding: '10px 20px' }}
+                        >
+                          Save Dish
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
             </>
           )}
 
