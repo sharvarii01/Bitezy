@@ -2,30 +2,46 @@
 
 import React from 'react';
 import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
 } from 'recharts';
+import { Package, IndianRupee, Flame, TrendingUp, Star } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { KpiCard } from '@/components/KpiCard';
 
 interface AnalyticsChartProps {
   analytics: ReturnType<typeof import('@/lib/data').getVendorAnalytics>;
   role: 'restaurant' | 'chef' | 'admin';
 }
 
-const COLORS = ['#FF6B35', '#10B981', '#3B82F6', '#8B5CF6', '#FFB347'];
+const COLORS = ['#EA580C', '#059669', '#2563EB', '#7C3AED', '#D97706'];
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+interface ChartTooltipProps {
+  active?: boolean;
+  payload?: Array<{ name?: string; value?: number; color?: string }>;
+  label?: string;
+}
+
+const CustomTooltip = ({ active, payload, label }: ChartTooltipProps) => {
   if (active && payload && payload.length) {
     return (
-      <div style={{
-        background: '#1A1A1A',
-        border: '1px solid rgba(255,255,255,0.1)',
-        borderRadius: 10,
-        padding: '12px 16px',
-      }}>
-        <p style={{ color: '#fff', fontWeight: 600, marginBottom: 6 }}>{label}</p>
-        {payload.map((entry: any, i: number) => (
-          <p key={i} style={{ color: entry.color, fontSize: 13 }}>
-            {entry.name}: {entry.name === 'revenue' ? `₹${entry.value.toLocaleString()}` : entry.value}
+      <div className="rounded-lg border border-[#E5E7EB] bg-white px-3.5 py-2.5 shadow-md">
+        <p className="mb-1.5 text-xs font-semibold text-[#111827]">{label}</p>
+        {payload.map((entry, i) => (
+          <p key={i} className="text-xs font-medium" style={{ color: entry.color }}>
+            {entry.name === 'revenue'
+              ? `Revenue: ₹${(entry.value ?? 0).toLocaleString()}`
+              : `Orders: ${entry.value ?? 0}`}
           </p>
         ))}
       </div>
@@ -34,190 +50,197 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null;
 };
 
-export default function AnalyticsChart({ analytics, role }: AnalyticsChartProps) {
+export default function AnalyticsChart({ analytics }: AnalyticsChartProps) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      {/* Summary Cards */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
-        gap: 16,
-      }}>
-        {[
-          { label: 'Total Orders', value: analytics.totalOrders.toLocaleString(), icon: '📦', color: '#FF6B35' },
-          { label: 'Total Revenue', value: `₹${(analytics.totalRevenue / 100000).toFixed(2)}L`, icon: '💰', color: '#10B981' },
-          { label: 'Today Orders', value: analytics.todayOrders, icon: '🔥', color: '#3B82F6' },
-          { label: 'Today Revenue', value: `₹${analytics.todayRevenue.toLocaleString()}`, icon: '📈', color: '#8B5CF6' },
-          { label: 'Satisfaction', value: `${analytics.customerSatisfaction}⭐`, icon: '😊', color: '#FFB347' },
-        ].map(stat => (
-          <div
-            key={stat.label}
-            style={{
-              background: `linear-gradient(135deg, rgba(${
-                stat.color === '#FF6B35' ? '255,107,53' :
-                stat.color === '#10B981' ? '16,185,129' :
-                stat.color === '#3B82F6' ? '59,130,246' :
-                stat.color === '#8B5CF6' ? '139,92,246' : '255,179,71'
-              },0.12) 0%, rgba(0,0,0,0) 100%)`,
-              border: `1px solid ${stat.color}30`,
-              borderRadius: 14,
-              padding: '18px 16px',
-            }}
-          >
-            <div style={{ fontSize: 24, marginBottom: 8 }}>{stat.icon}</div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: '#fff', marginBottom: 4 }}>{stat.value}</div>
-            <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{stat.label}</div>
-          </div>
-        ))}
+    <div className="space-y-6">
+      {/* KPI Summary Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <KpiCard
+          label="Total Orders"
+          value={analytics.totalOrders.toLocaleString()}
+          icon={Package}
+          accentClassName="bg-orange-50 text-orange-600 border-orange-100"
+        />
+        <KpiCard
+          label="Total Revenue"
+          value={`₹${(analytics.totalRevenue / 100000).toFixed(2)}L`}
+          icon={IndianRupee}
+          accentClassName="bg-emerald-50 text-emerald-600 border-emerald-100"
+        />
+        <KpiCard
+          label="Today Orders"
+          value={analytics.todayOrders}
+          icon={Flame}
+          accentClassName="bg-blue-50 text-blue-600 border-blue-100"
+        />
+        <KpiCard
+          label="Today Revenue"
+          value={`₹${analytics.todayRevenue.toLocaleString()}`}
+          icon={TrendingUp}
+          accentClassName="bg-violet-50 text-violet-600 border-violet-100"
+        />
+        <KpiCard
+          label="Satisfaction"
+          value={`${analytics.customerSatisfaction} / 5`}
+          icon={Star}
+          accentClassName="bg-amber-50 text-amber-600 border-amber-100"
+        />
       </div>
 
-      {/* Weekly Orders Area Chart */}
-      <div style={{
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border)',
-        borderRadius: 16,
-        padding: 24,
-      }}>
-        <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 20 }}>📊 Weekly Orders</h3>
-        <ResponsiveContainer width="100%" height={240}>
-          <AreaChart data={analytics.weeklyData}>
-            <defs>
-              <linearGradient id="ordersGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#FF6B35" stopOpacity={0.3} />
-                <stop offset="95%" stopColor="#FF6B35" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
-            <XAxis dataKey="day" tick={{ fill: '#666', fontSize: 12 }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fill: '#666', fontSize: 12 }} axisLine={false} tickLine={false} />
-            <Tooltip content={<CustomTooltip />} />
-            <Area
-              type="monotone"
-              dataKey="orders"
-              stroke="#FF6B35"
-              strokeWidth={2.5}
-              fill="url(#ordersGrad)"
-              dot={{ fill: '#FF6B35', r: 4 }}
-              activeDot={{ r: 6, fill: '#FF6B35', stroke: '#fff', strokeWidth: 2 }}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-
-      {/* Revenue Bar Chart */}
-      <div style={{
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border)',
-        borderRadius: 16,
-        padding: 24,
-      }}>
-        <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 20 }}>💰 Weekly Revenue</h3>
-        <ResponsiveContainer width="100%" height={240}>
-          <BarChart data={analytics.weeklyData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
-            <XAxis dataKey="day" tick={{ fill: '#666', fontSize: 12 }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fill: '#666', fontSize: 12 }} axisLine={false} tickLine={false}
-              tickFormatter={v => `₹${(v / 1000).toFixed(0)}K`}
-            />
-            <Tooltip content={<CustomTooltip />} />
-            <Bar dataKey="revenue" fill="#10B981" radius={[6, 6, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-
-      {/* Top Items */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
-        {/* Top Items List */}
-        <div style={{
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border)',
-          borderRadius: 16,
-          padding: 24,
-        }}>
-          <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>🔥 Top Selling Items</h3>
-          {analytics.topItems.map((item, i) => (
-            <div
-              key={item.name}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                padding: '10px 0',
-                borderBottom: i < analytics.topItems.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none',
-              }}
-            >
-              <div style={{
-                width: 28, height: 28,
-                background: `${COLORS[i]}20`,
-                border: `1px solid ${COLORS[i]}40`,
-                borderRadius: '50%',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 12, fontWeight: 700,
-                color: COLORS[i],
-                flexShrink: 0,
-              }}>
-                {i + 1}
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {item.name}
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{item.orders} orders</div>
-              </div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: '#10B981' }}>
-                ₹{(item.revenue / 1000).toFixed(1)}K
-              </div>
+      {/* Charts Grid */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Weekly Orders Area Chart */}
+        <Card className="border border-[#E5E7EB] bg-white shadow-2xs">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base font-semibold text-[#111827]">Weekly Orders</CardTitle>
+            <CardDescription className="text-xs text-[#64748B]">
+              Daily order volume across the last 7 days
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-2">
+            <div className="h-[250px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={analytics.weeklyData}>
+                  <defs>
+                    <linearGradient id="ordersGradLight" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#EA580C" stopOpacity={0.2} />
+                      <stop offset="95%" stopColor="#EA580C" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
+                  <XAxis dataKey="day" tick={{ fill: '#64748B', fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fill: '#64748B', fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Area
+                    type="monotone"
+                    dataKey="orders"
+                    stroke="#EA580C"
+                    strokeWidth={2}
+                    fill="url(#ordersGradLight)"
+                    dot={{ fill: '#EA580C', r: 3.5 }}
+                    activeDot={{ r: 5, fill: '#EA580C', stroke: '#fff', strokeWidth: 2 }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
             </div>
-          ))}
-        </div>
+          </CardContent>
+        </Card>
 
-        {/* Pie Chart */}
-        <div style={{
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border)',
-          borderRadius: 16,
-          padding: 24,
-        }}>
-          <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>📊 Revenue Split</h3>
-          <ResponsiveContainer width="100%" height={200}>
-            <PieChart>
-              <Pie
-                data={analytics.topItems}
-                cx="50%"
-                cy="50%"
-                innerRadius={55}
-                outerRadius={80}
-                paddingAngle={4}
-                dataKey="revenue"
-                nameKey="name"
-              >
-                {analytics.topItems.map((_, i) => (
-                  <Cell key={i} fill={COLORS[i % COLORS.length]} />
-                ))}
-              </Pie>
-              <Tooltip
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                formatter={(val: any) => [`₹${((val as number) / 1000).toFixed(1)}K`, 'Revenue']}
-                contentStyle={{
-                  background: '#1A1A1A',
-                  border: '1px solid rgba(255,255,255,0.1)',
-                  borderRadius: 10,
-                  color: '#fff',
-                }}
-              />
-            </PieChart>
-          </ResponsiveContainer>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+        {/* Weekly Revenue Bar Chart */}
+        <Card className="border border-[#E5E7EB] bg-white shadow-2xs">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base font-semibold text-[#111827]">Weekly Revenue</CardTitle>
+            <CardDescription className="text-xs text-[#64748B]">
+              Daily gross revenue generated (in ₹)
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-2">
+            <div className="h-[250px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={analytics.weeklyData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
+                  <XAxis dataKey="day" tick={{ fill: '#64748B', fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <YAxis
+                    tick={{ fill: '#64748B', fontSize: 12 }}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={v => `₹${(v / 1000).toFixed(0)}K`}
+                  />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Bar dataKey="revenue" fill="#059669" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Top Selling Items & Revenue Split */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Card className="border border-[#E5E7EB] bg-white shadow-2xs">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base font-semibold text-[#111827]">Top Selling Items</CardTitle>
+            <CardDescription className="text-xs text-[#64748B]">
+              Highest performing dishes by order volume
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="divide-y divide-[#E5E7EB] pt-2">
             {analytics.topItems.map((item, i) => (
-              <div key={item.name} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <div style={{ width: 8, height: 8, borderRadius: '50%', background: COLORS[i % COLORS.length] }} />
-                <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-                  {item.name.split(' ').slice(0, 2).join(' ')}
-                </span>
+              <div key={item.name} className="flex items-center gap-3 py-3 first:pt-1 last:pb-1">
+                <div
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+                  style={{
+                    backgroundColor: `${COLORS[i % COLORS.length]}15`,
+                    color: COLORS[i % COLORS.length],
+                  }}
+                >
+                  {i + 1}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-[#111827]">{item.name}</p>
+                  <p className="text-xs text-[#64748B]">{item.orders} orders</p>
+                </div>
+                <div className="text-sm font-semibold text-emerald-600">
+                  ₹{(item.revenue / 1000).toFixed(1)}K
+                </div>
               </div>
             ))}
-          </div>
-        </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border border-[#E5E7EB] bg-white shadow-2xs">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base font-semibold text-[#111827]">Revenue Split</CardTitle>
+            <CardDescription className="text-xs text-[#64748B]">
+              Proportional revenue contribution by top dish
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-2">
+            <div className="h-[210px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={analytics.topItems}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={56}
+                    outerRadius={84}
+                    paddingAngle={4}
+                    dataKey="revenue"
+                    nameKey="name"
+                  >
+                    {analytics.topItems.map((_, i) => (
+                      <Cell key={i} fill={COLORS[i % COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    formatter={(val: unknown) => [`₹${(Number(val) / 1000).toFixed(1)}K`, 'Revenue']}
+                    contentStyle={{
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #E5E7EB',
+                      borderRadius: '8px',
+                      color: '#111827',
+                      fontSize: '12px',
+                    }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-3">
+              {analytics.topItems.map((item, i) => (
+                <div key={item.name} className="flex items-center gap-1.5">
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{ backgroundColor: COLORS[i % COLORS.length] }}
+                  />
+                  <span className="text-xs text-[#64748B]">
+                    {item.name.split(' ').slice(0, 2).join(' ')}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

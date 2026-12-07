@@ -1,30 +1,106 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import {
+  LayoutDashboard,
+  BarChart3,
+  Store,
+  UtensilsCrossed,
+  Users,
+  Package,
+  IndianRupee,
+  Flame,
+  TrendingUp,
+  Star,
+  ChefHat,
+  Plus,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+} from 'recharts';
+import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { VENDORS, FOOD_ITEMS, getAdminAnalytics } from '@/lib/data';
+import { Vendor } from '@/types';
+import { DashboardShell, DashboardNavItem } from '@/components/DashboardShell';
+import { KpiCard } from '@/components/KpiCard';
+import { DietIndicator } from '@/components/DietIndicator';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, BarChart, Bar,
-} from 'recharts';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
-const TABS = ['Overview', 'Analytics', 'Vendors', 'Food Items', 'Users'] as const;
-type Tab = typeof TABS[number];
+type Tab = 'Overview' | 'Analytics' | 'Vendors' | 'Food Items' | 'Users';
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+const NAV_ITEMS: DashboardNavItem<Tab>[] = [
+  { id: 'Overview', label: 'Overview', icon: LayoutDashboard, domId: 'admin-sidebar-overview' },
+  { id: 'Analytics', label: 'Analytics', icon: BarChart3, domId: 'admin-sidebar-analytics' },
+  { id: 'Vendors', label: 'Vendors', icon: Store, domId: 'admin-sidebar-vendors' },
+  { id: 'Food Items', label: 'Food Items', icon: UtensilsCrossed, domId: 'admin-sidebar-food-items' },
+  { id: 'Users', label: 'Users', icon: Users, domId: 'admin-sidebar-users' },
+];
+
+const REGISTERED_USERS = [
+  { name: 'Rahul Sharma', email: 'customer@bitezy.com', role: 'Customer', orders: 24, joined: 'Jan 2025' },
+  { name: 'Vikram Patel', email: 'restaurant@bitezy.com', role: 'Restaurant Owner', orders: 8420, joined: 'Mar 2024' },
+  { name: 'Sunita Mehta', email: 'chef@bitezy.com', role: 'Home Chef', orders: 1850, joined: 'Jun 2024' },
+  { name: 'Bitezy Admin', email: 'admin@bitezy.com', role: 'Admin', orders: 0, joined: 'Jan 2024' },
+];
+
+interface TooltipProps {
+  active?: boolean;
+  payload?: Array<{ name?: string; value?: number; color?: string }>;
+  label?: string;
+}
+
+const CustomTooltip = ({ active, payload, label }: TooltipProps) => {
   if (active && payload && payload.length) {
     return (
-      <div style={{
-        background: '#1A1A1A',
-        border: '1px solid rgba(255,255,255,0.1)',
-        borderRadius: 10,
-        padding: '12px 16px',
-      }}>
-        <p style={{ color: '#fff', fontWeight: 600, marginBottom: 6 }}>{label}</p>
-        {payload.map((entry: any, i: number) => (
-          <p key={i} style={{ color: entry.color, fontSize: 13 }}>
-            {entry.name === 'revenue' ? `Revenue: ₹${entry.value.toLocaleString()}` : `Orders: ${entry.value}`}
+      <div className="rounded-lg border border-[#E5E7EB] bg-white px-3.5 py-2.5 shadow-md">
+        <p className="mb-1 text-xs font-semibold text-[#111827]">{label}</p>
+        {payload.map((entry, i) => (
+          <p key={i} className="text-xs font-medium" style={{ color: entry.color }}>
+            {entry.name === 'revenue'
+              ? `Revenue: ₹${(entry.value ?? 0).toLocaleString()}`
+              : `Orders: ${entry.value ?? 0}`}
           </p>
         ))}
       </div>
@@ -33,477 +109,648 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null;
 };
 
+const PAGE_SIZE = 10;
+
 export default function AdminPage() {
   const { user, logout } = useAuth();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<Tab>('Overview');
+  const [vendorsList, setVendorsList] = useState<Vendor[]>(VENDORS);
+  const [foodSearch, setFoodSearch] = useState('');
+  const [foodPage, setFoodPage] = useState(1);
+  const [addVendorOpen, setAddVendorOpen] = useState(false);
+  const nextVendorIdRef = useRef(1);
+  const [newVendor, setNewVendor] = useState({
+    name: '',
+    type: 'restaurant' as 'restaurant' | 'chef',
+    city: 'Pune',
+    address: '',
+  });
+
   const analytics = getAdminAnalytics();
 
   useEffect(() => {
-    if (!user) { router.push('/'); return; }
-    if (user.role !== 'admin') { router.push('/'); return; }
+    if (!user) {
+      router.push('/');
+      return;
+    }
+    if (user.role !== 'admin') {
+      router.push('/');
+      return;
+    }
   }, [user, router]);
 
   if (!user) return null;
 
+  const filteredFoods = FOOD_ITEMS.filter(
+    f =>
+      !foodSearch.trim() ||
+      f.name.toLowerCase().includes(foodSearch.toLowerCase()) ||
+      f.vendorName.toLowerCase().includes(foodSearch.toLowerCase()) ||
+      f.cuisine.toLowerCase().includes(foodSearch.toLowerCase())
+  );
+  const totalPages = Math.max(1, Math.ceil(filteredFoods.length / PAGE_SIZE));
+  const safePage = Math.min(foodPage, totalPages);
+  const paginatedFoods = filteredFoods.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  const handleAddVendor = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newVendor.name.trim()) return;
+    const created: Vendor = {
+      id: `v-custom-${nextVendorIdRef.current++}`,
+      name: newVendor.name.trim(),
+      type: newVendor.type,
+      ownerId: newVendor.type === 'chef' ? 'chef-1' : 'restaurant-1',
+      image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=400&h=300&fit=crop',
+      coverImage: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=1200&h=400&fit=crop',
+      rating: 4.8,
+      ratingCount: 1,
+      address: newVendor.address.trim() || 'Koregaon Park',
+      city: newVendor.city.trim() || 'Pune',
+      cuisine: ['North Indian'],
+      minOrder: 150,
+      deliveryTime: '30-40 min',
+      isOpen: true,
+      description: 'Newly onboarded partner kitchen on Bitezy.',
+      totalOrders: 0,
+      revenue: 0,
+    };
+    setVendorsList(prev => [created, ...prev]);
+    setAddVendorOpen(false);
+    setNewVendor({ name: '', type: 'restaurant', city: 'Pune', address: '' });
+    toast.success(`Onboarded vendor "${created.name}"`);
+  };
+
+  const pageTitleMap: Record<Tab, string> = {
+    Overview: 'Platform Overview',
+    Analytics: 'Platform Analytics',
+    Vendors: 'Vendor Management',
+    'Food Items': 'All Food Items',
+    Users: 'User Management',
+  };
+
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg-dark)' }}>
-      {/* Sidebar */}
-      <div style={{
-        width: 240,
-        background: '#0D0D0D',
-        borderRight: '1px solid var(--border)',
-        display: 'flex',
-        flexDirection: 'column',
-        padding: '24px 16px',
-        position: 'sticky',
-        top: 0,
-        height: '100vh',
-        flexShrink: 0,
-      }}>
-        <div style={{ marginBottom: 32 }}>
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8,
-          }}>
-            <div style={{
-              width: 36, height: 36,
-              background: 'linear-gradient(135deg, #FF6B35, #FF3B30)',
-              borderRadius: 10, display: 'flex',
-              alignItems: 'center', justifyContent: 'center',
-              fontSize: 18,
-            }}>🍱</div>
-            <span style={{
-              fontSize: 20, fontWeight: 900,
-              background: 'linear-gradient(135deg, #FF6B35, #FF3B30)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-            }}>Bitezy</span>
+    <DashboardShell
+      panelLabel="Admin Panel"
+      roleTitle="Super Admin"
+      userName={user.name}
+      pageTitle={pageTitleMap[activeTab]}
+      pageSubtitle="Bitezy Platform Administration"
+      navItems={NAV_ITEMS}
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+      onLogout={logout}
+    >
+      {/* ── OVERVIEW ── */}
+      {activeTab === 'Overview' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <KpiCard
+              label="Total Orders"
+              value={analytics.totalOrders.toLocaleString()}
+              icon={Package}
+              accentClassName="bg-orange-50 text-orange-600 border-orange-100"
+            />
+            <KpiCard
+              label="Platform Revenue"
+              value={`₹${(analytics.totalRevenue / 10000000).toFixed(1)}Cr`}
+              icon={IndianRupee}
+              accentClassName="bg-emerald-50 text-emerald-600 border-emerald-100"
+            />
+            <KpiCard
+              label="Active Vendors"
+              value={vendorsList.length}
+              icon={Store}
+              accentClassName="bg-blue-50 text-blue-600 border-blue-100"
+            />
+            <KpiCard
+              label="Total Customers"
+              value={`${(analytics.totalCustomers / 1000).toFixed(1)}K`}
+              icon={Users}
+              accentClassName="bg-violet-50 text-violet-600 border-violet-100"
+            />
+            <KpiCard
+              label="Today Orders"
+              value={analytics.todayOrders}
+              icon={Flame}
+              accentClassName="bg-amber-50 text-amber-600 border-amber-100"
+            />
+            <KpiCard
+              label="Today Revenue"
+              value={`₹${(analytics.todayRevenue / 1000).toFixed(0)}K`}
+              icon={TrendingUp}
+              accentClassName="bg-rose-50 text-rose-600 border-rose-100"
+            />
           </div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
-            Admin Panel
-          </div>
-        </div>
 
-        {([
-          { tab: 'Overview', icon: '🏠' },
-          { tab: 'Analytics', icon: '📊' },
-          { tab: 'Vendors', icon: '🏪' },
-          { tab: 'Food Items', icon: '🍽️' },
-          { tab: 'Users', icon: '👥' },
-        ] as { tab: Tab; icon: string }[]).map(item => (
-          <button
-            key={item.tab}
-            id={`admin-sidebar-${item.tab.toLowerCase().replace(' ', '-')}`}
-            onClick={() => setActiveTab(item.tab)}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 10,
-              padding: '12px 14px',
-              borderRadius: 10,
-              border: 'none',
-              background: activeTab === item.tab ? 'rgba(139,92,246,0.12)' : 'transparent',
-              color: activeTab === item.tab ? '#8B5CF6' : 'var(--text-secondary)',
-              fontWeight: activeTab === item.tab ? 600 : 400,
-              cursor: 'pointer',
-              fontSize: 14,
-              marginBottom: 4,
-              textAlign: 'left',
-              width: '100%',
-              transition: 'all 0.2s ease',
-              borderLeft: activeTab === item.tab ? '3px solid #8B5CF6' : '3px solid transparent',
-            }}
-          >
-            <span style={{ fontSize: 18 }}>{item.icon}</span>
-            {item.tab}
-          </button>
-        ))}
-
-        <div style={{ marginTop: 'auto' }}>
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 10,
-            padding: '12px 14px',
-            background: 'rgba(255,255,255,0.04)',
-            border: '1px solid var(--border)',
-            borderRadius: 12,
-            marginBottom: 12,
-          }}>
-            <div style={{
-              width: 36, height: 36,
-              background: 'linear-gradient(135deg, #8B5CF6, #7C3AED)',
-              borderRadius: '50%',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 14, fontWeight: 700, color: '#fff',
-            }}>
-              {user.name.charAt(0)}
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {user.name}
-              </div>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Super Admin</div>
-            </div>
-          </div>
-          <button
-            onClick={logout}
-            style={{
-              width: '100%',
-              padding: '10px',
-              background: 'rgba(239,68,68,0.08)',
-              border: '1px solid rgba(239,68,68,0.2)',
-              borderRadius: 10,
-              color: '#EF4444',
-              cursor: 'pointer',
-              fontSize: 13,
-              fontWeight: 500,
-            }}
-          >
-            Sign Out
-          </button>
-        </div>
-      </div>
-
-      {/* Main */}
-      <div style={{ flex: 1, overflowY: 'auto' }}>
-        <div style={{
-          padding: '24px 32px',
-          borderBottom: '1px solid var(--border)',
-          background: '#0D0D0D',
-          position: 'sticky', top: 0, zIndex: 10,
-        }}>
-          <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 2 }}>
-            {activeTab === 'Overview' && '🏠 Platform Overview'}
-            {activeTab === 'Analytics' && '📊 Platform Analytics'}
-            {activeTab === 'Vendors' && '🏪 Vendor Management'}
-            {activeTab === 'Food Items' && '🍽️ All Food Items'}
-            {activeTab === 'Users' && '👥 User Management'}
-          </h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>Bitezy Platform Administration</p>
-        </div>
-
-        <div style={{ padding: '32px' }}>
-          {/* ── OVERVIEW ── */}
-          {activeTab === 'Overview' && (
-            <>
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-                gap: 16,
-                marginBottom: 32,
-              }}>
-                {[
-                  { label: 'Total Orders', value: analytics.totalOrders.toLocaleString(), icon: '📦', color: '#FF6B35' },
-                  { label: 'Platform Revenue', value: `₹${(analytics.totalRevenue / 10000000).toFixed(1)}Cr`, icon: '💰', color: '#10B981' },
-                  { label: 'Active Vendors', value: analytics.totalVendors, icon: '🏪', color: '#3B82F6' },
-                  { label: 'Total Customers', value: `${(analytics.totalCustomers / 1000).toFixed(1)}K`, icon: '👥', color: '#8B5CF6' },
-                  { label: 'Today Orders', value: analytics.todayOrders, icon: '🔥', color: '#FFB347' },
-                  { label: 'Today Revenue', value: `₹${(analytics.todayRevenue / 1000).toFixed(0)}K`, icon: '📈', color: '#F43F5E' },
-                ].map(stat => (
-                  <div
-                    key={stat.label}
-                    style={{
-                      background: 'var(--bg-card)',
-                      border: '1px solid var(--border)',
-                      borderRadius: 16,
-                      padding: 20,
-                      transition: 'all 0.3s ease',
-                      position: 'relative',
-                      overflow: 'hidden',
-                    }}
-                    onMouseEnter={e => {
-                      (e.currentTarget as HTMLDivElement).style.transform = 'translateY(-2px)';
-                      (e.currentTarget as HTMLDivElement).style.borderColor = `${stat.color}40`;
-                    }}
-                    onMouseLeave={e => {
-                      (e.currentTarget as HTMLDivElement).style.transform = '';
-                      (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--border)';
-                    }}
-                  >
-                    <div style={{
-                      position: 'absolute', top: -20, right: -20,
-                      fontSize: 64, opacity: 0.05,
-                    }}>{stat.icon}</div>
-                    <div style={{ fontSize: 28, marginBottom: 8 }}>{stat.icon}</div>
-                    <div style={{ fontSize: 24, fontWeight: 800, color: '#fff', marginBottom: 4 }}>
-                      {stat.value}
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{stat.label}</div>
+          <Card className="border border-[#E5E7EB] bg-white shadow-2xs">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base font-semibold text-[#111827]">
+                Top Performing Vendors
+              </CardTitle>
+              <CardDescription className="text-xs text-[#64748B]">
+                Ranked by cumulative gross revenue across restaurants and home chefs
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="divide-y divide-[#E5E7EB] pt-2">
+              {vendorsList.slice(0, 5).map((vendor, i) => (
+                <div key={vendor.id} className="flex items-center gap-4 py-3.5 first:pt-1 last:pb-1">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-[#F8FAFC] text-xs font-bold text-[#111827]">
+                    {i + 1}
                   </div>
-                ))}
-              </div>
-
-              {/* Top Vendors */}
-              <div style={{
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border)',
-                borderRadius: 16,
-                padding: 24,
-                marginBottom: 24,
-              }}>
-                <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>🏆 Top Performing Vendors</h3>
-                {VENDORS.slice(0, 5).map((vendor, i) => (
-                  <div key={vendor.id} style={{
-                    display: 'flex', alignItems: 'center', gap: 16,
-                    padding: '12px 0',
-                    borderBottom: i < 4 ? '1px solid rgba(255,255,255,0.05)' : 'none',
-                  }}>
-                    <div style={{
-                      width: 32, height: 32,
-                      background: i < 3 ? ['linear-gradient(135deg,#FFB347,#FF6B35)', 'linear-gradient(135deg,#9CA3AF,#6B7280)', 'linear-gradient(135deg,#CD7F32,#A0522D)'][i] : 'rgba(255,255,255,0.1)',
-                      borderRadius: '50%',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 14, fontWeight: 700, color: '#fff', flexShrink: 0,
-                    }}>
-                      {i + 1}
+                  <img
+                    src={vendor.image}
+                    alt={vendor.name}
+                    className="h-11 w-11 shrink-0 rounded-lg border border-[#E5E7EB] object-cover"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-[#111827]">{vendor.name}</p>
+                    <div className="mt-0.5 flex items-center gap-2 text-xs text-[#64748B]">
+                      <span className="inline-flex items-center gap-1">
+                        {vendor.type === 'chef' ? (
+                          <ChefHat className="h-3.5 w-3.5 text-emerald-600" />
+                        ) : (
+                          <Store className="h-3.5 w-3.5 text-blue-600" />
+                        )}
+                        {vendor.type === 'chef' ? 'Home Chef' : 'Restaurant'}
+                      </span>
+                      <span>•</span>
+                      <span className="inline-flex items-center gap-1 text-[#111827]">
+                        <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                        {vendor.rating}
+                      </span>
                     </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-sm font-bold text-emerald-600">
+                      ₹{(vendor.revenue / 100000).toFixed(1)}L
+                    </div>
+                    <div className="text-xs text-[#64748B]">
+                      {vendor.totalOrders.toLocaleString()} orders
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* ── ANALYTICS ── */}
+      {activeTab === 'Analytics' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <KpiCard
+              label="Total Orders"
+              value={analytics.totalOrders.toLocaleString()}
+              icon={Package}
+              accentClassName="bg-orange-50 text-orange-600 border-orange-100"
+            />
+            <KpiCard
+              label="Platform Revenue"
+              value={`₹${(analytics.totalRevenue / 10000000).toFixed(1)}Cr`}
+              icon={IndianRupee}
+              accentClassName="bg-emerald-50 text-emerald-600 border-emerald-100"
+            />
+            <KpiCard
+              label="Today Orders"
+              value={analytics.todayOrders}
+              icon={Flame}
+              accentClassName="bg-blue-50 text-blue-600 border-blue-100"
+            />
+            <KpiCard
+              label="Today Revenue"
+              value={`₹${(analytics.todayRevenue / 1000).toFixed(0)}K`}
+              icon={TrendingUp}
+              accentClassName="bg-violet-50 text-violet-600 border-violet-100"
+            />
+            <KpiCard
+              label="Customer Rating"
+              value={`${analytics.customerSatisfaction} / 5`}
+              icon={Star}
+              accentClassName="bg-amber-50 text-amber-600 border-amber-100"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <Card className="border border-[#E5E7EB] bg-white shadow-2xs">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base font-semibold text-[#111827]">
+                  Weekly Platform Orders
+                </CardTitle>
+                <CardDescription className="text-xs text-[#64748B]">
+                  Order volume trend across all kitchens
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pt-2">
+                <div className="h-[250px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={analytics.weeklyData}>
+                      <defs>
+                        <linearGradient id="adminOrderGradLight" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#7C3AED" stopOpacity={0.2} />
+                          <stop offset="95%" stopColor="#7C3AED" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
+                      <XAxis dataKey="day" tick={{ fill: '#64748B', fontSize: 12 }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fill: '#64748B', fontSize: 12 }} axisLine={false} tickLine={false} />
+                      <Tooltip content={<CustomTooltip />} />
+                      <Area
+                        type="monotone"
+                        dataKey="orders"
+                        stroke="#7C3AED"
+                        strokeWidth={2}
+                        fill="url(#adminOrderGradLight)"
+                        dot={{ fill: '#7C3AED', r: 3.5 }}
+                        activeDot={{ r: 5, fill: '#7C3AED', stroke: '#fff', strokeWidth: 2 }}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border border-[#E5E7EB] bg-white shadow-2xs">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base font-semibold text-[#111827]">
+                  Weekly Revenue
+                </CardTitle>
+                <CardDescription className="text-xs text-[#64748B]">
+                  Platform-wide gross revenue (in ₹)
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pt-2">
+                <div className="h-[250px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={analytics.weeklyData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
+                      <XAxis dataKey="day" tick={{ fill: '#64748B', fontSize: 12 }} axisLine={false} tickLine={false} />
+                      <YAxis
+                        tick={{ fill: '#64748B', fontSize: 12 }}
+                        axisLine={false}
+                        tickLine={false}
+                        tickFormatter={v => `₹${(v / 1000).toFixed(0)}K`}
+                      />
+                      <Tooltip content={<CustomTooltip />} />
+                      <Bar dataKey="revenue" fill="#059669" radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
+
+      {/* ── VENDORS ── */}
+      {activeTab === 'Vendors' && (
+        <div className="space-y-6">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="text-lg font-bold text-[#111827]">All Vendors ({vendorsList.length})</h2>
+              <p className="text-sm text-[#64748B]">Restaurants and verified home chefs on Bitezy</p>
+            </div>
+            <Button
+              onClick={() => setAddVendorOpen(true)}
+              className="h-9 gap-1.5 bg-[#111827] text-white hover:bg-[#1f2937]"
+            >
+              <Plus className="h-4 w-4" />
+              Add Vendor
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {vendorsList.map(vendor => (
+              <Card
+                key={vendor.id}
+                className="overflow-hidden border border-[#E5E7EB] bg-white p-0 shadow-2xs transition-shadow hover:shadow-md"
+              >
+                <img
+                  src={vendor.coverImage}
+                  alt={vendor.name}
+                  className="h-32 w-full object-cover"
+                />
+                <CardContent className="p-4">
+                  <div className="flex items-start gap-3">
                     <img
                       src={vendor.image}
                       alt={vendor.name}
-                      style={{ width: 44, height: 44, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }}
+                      className="h-10 w-10 shrink-0 rounded-lg border border-[#E5E7EB] object-cover"
                     />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 600, color: '#fff' }}>{vendor.name}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                        {vendor.type === 'chef' ? '👩‍🍳 Home Chef' : '🏪 Restaurant'} • ⭐ {vendor.rating}
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-sm font-semibold text-[#111827]">{vendor.name}</h3>
+                      <div className="mt-1 flex flex-wrap gap-1.5">
+                        <Badge
+                          variant="outline"
+                          className={cn(
+                            'gap-1 text-[10px]',
+                            vendor.type === 'chef'
+                              ? 'border-violet-200 bg-violet-50 text-violet-700'
+                              : 'border-blue-200 bg-blue-50 text-blue-700'
+                          )}
+                        >
+                          {vendor.type === 'chef' ? 'Chef' : 'Restaurant'}
+                        </Badge>
+                        <Badge
+                          variant="outline"
+                          className={cn(
+                            'text-[10px]',
+                            vendor.isOpen
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                              : 'border-red-200 bg-red-50 text-red-700'
+                          )}
+                        >
+                          {vendor.isOpen ? 'Open' : 'Closed'}
+                        </Badge>
                       </div>
                     </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: '#10B981' }}>
+                    <div className="text-right">
+                      <div className="text-sm font-bold text-emerald-600">
                         ₹{(vendor.revenue / 100000).toFixed(1)}L
                       </div>
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                        {vendor.totalOrders.toLocaleString()} orders
-                      </div>
+                      <div className="text-[11px] text-[#64748B]">revenue</div>
                     </div>
                   </div>
-                ))}
-              </div>
-            </>
-          )}
-
-          {/* ── ANALYTICS ── */}
-          {activeTab === 'Analytics' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-              <div style={{
-                display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 16,
-              }}>
-                {[
-                  { label: 'Total Orders', value: analytics.totalOrders.toLocaleString(), icon: '📦', color: '#FF6B35' },
-                  { label: 'Platform Revenue', value: `₹${(analytics.totalRevenue / 10000000).toFixed(1)}Cr`, icon: '💰', color: '#10B981' },
-                  { label: 'Today Orders', value: analytics.todayOrders, icon: '🚀', color: '#3B82F6' },
-                  { label: 'Today Revenue', value: `₹${(analytics.todayRevenue / 1000).toFixed(0)}K`, icon: '📈', color: '#8B5CF6' },
-                  { label: 'Customer Rating', value: `${analytics.customerSatisfaction}⭐`, icon: '😊', color: '#FFB347' },
-                ].map(stat => (
-                  <div key={stat.label} style={{
-                    background: 'var(--bg-card)',
-                    border: `1px solid ${stat.color}30`,
-                    borderRadius: 14, padding: '18px 16px',
-                  }}>
-                    <div style={{ fontSize: 24, marginBottom: 8 }}>{stat.icon}</div>
-                    <div style={{ fontSize: 20, fontWeight: 800, color: '#fff', marginBottom: 4 }}>{stat.value}</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{stat.label}</div>
-                  </div>
-                ))}
-              </div>
-
-              <div style={{
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border)',
-                borderRadius: 16, padding: 24,
-              }}>
-                <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 20 }}>📊 Weekly Platform Orders</h3>
-                <ResponsiveContainer width="100%" height={240}>
-                  <AreaChart data={analytics.weeklyData}>
-                    <defs>
-                      <linearGradient id="adminOrderGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#8B5CF6" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
-                    <XAxis dataKey="day" tick={{ fill: '#666', fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: '#666', fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Area type="monotone" dataKey="orders" stroke="#8B5CF6" strokeWidth={2.5}
-                      fill="url(#adminOrderGrad)" dot={{ fill: '#8B5CF6', r: 4 }}
-                      activeDot={{ r: 6, fill: '#8B5CF6', stroke: '#fff', strokeWidth: 2 }} />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-
-              <div style={{
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border)',
-                borderRadius: 16, padding: 24,
-              }}>
-                <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 20 }}>💰 Weekly Revenue</h3>
-                <ResponsiveContainer width="100%" height={240}>
-                  <BarChart data={analytics.weeklyData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
-                    <XAxis dataKey="day" tick={{ fill: '#666', fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: '#666', fontSize: 12 }} axisLine={false} tickLine={false}
-                      tickFormatter={v => `₹${(v / 1000).toFixed(0)}K`} />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Bar dataKey="revenue" fill="#10B981" radius={[6, 6, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          )}
-
-          {/* ── VENDORS ── */}
-          {activeTab === 'Vendors' && (
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                <h2 style={{ fontSize: 18, fontWeight: 700 }}>All Vendors ({VENDORS.length})</h2>
-                <button className="btn-primary">+ Add Vendor</button>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 16 }}>
-                {VENDORS.map(vendor => (
-                  <div key={vendor.id} style={{
-                    background: 'var(--bg-card)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 14,
-                    overflow: 'hidden',
-                    transition: 'all 0.2s ease',
-                  }}>
-                    <img src={vendor.coverImage} alt={vendor.name}
-                      style={{ width: '100%', height: 120, objectFit: 'cover' }} />
-                    <div style={{ padding: 16 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                        <img src={vendor.image} alt={vendor.name}
-                          style={{ width: 40, height: 40, borderRadius: 10, objectFit: 'cover' }} />
-                        <div>
-                          <div style={{ fontSize: 14, fontWeight: 600, color: '#fff' }}>{vendor.name}</div>
-                          <div style={{ display: 'flex', gap: 6, marginTop: 3 }}>
-                            <span className={`badge ${vendor.type === 'chef' ? 'badge-purple' : 'badge-blue'}`}
-                              style={{ fontSize: 10 }}>
-                              {vendor.type === 'chef' ? '👩‍🍳 Chef' : '🏪 Restaurant'}
-                            </span>
-                            <span className={`badge ${vendor.isOpen ? 'badge-green' : 'badge-red'}`}
-                              style={{ fontSize: 10 }}>
-                              {vendor.isOpen ? 'Open' : 'Closed'}
-                            </span>
-                          </div>
-                        </div>
-                        <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
-                          <div style={{ fontSize: 14, fontWeight: 700, color: '#10B981' }}>
-                            ₹{(vendor.revenue / 100000).toFixed(1)}L
-                          </div>
-                          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>revenue</div>
-                        </div>
-                      </div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                        ⭐ {vendor.rating} • {vendor.totalOrders.toLocaleString()} orders • {vendor.city}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* ── FOOD ITEMS ── */}
-          {activeTab === 'Food Items' && (
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                <h2 style={{ fontSize: 18, fontWeight: 700 }}>All Food Items ({FOOD_ITEMS.length})</h2>
-              </div>
-              <div style={{
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border)',
-                borderRadius: 16,
-                overflow: 'hidden',
-              }}>
-                {FOOD_ITEMS.map((food, i) => (
-                  <div key={food.id} style={{
-                    display: 'flex', alignItems: 'center', gap: 14,
-                    padding: '12px 16px',
-                    borderBottom: i < FOOD_ITEMS.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none',
-                  }}>
-                    <img src={food.image} alt={food.name}
-                      style={{ width: 50, height: 50, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }}
-                      onError={e => {
-                        (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&h=200&fit=crop';
-                      }} />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 600, color: '#fff' }}>{food.name}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                        {food.cuisine} • {food.vendorName} • ⭐ {food.rating}
-                      </div>
-                    </div>
-                    <div style={{
-                      width: 14, height: 14,
-                      border: `2px solid ${food.isVeg ? '#10B981' : '#EF4444'}`,
-                      borderRadius: 3,
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      flexShrink: 0,
-                    }}>
-                      <div style={{ width: 6, height: 6, borderRadius: '50%', background: food.isVeg ? '#10B981' : '#EF4444' }} />
-                    </div>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--orange-primary)', flexShrink: 0 }}>
-                      ₹{food.price}
-                    </div>
-                    <span className={`badge ${food.isAvailable ? 'badge-green' : 'badge-red'}`}
-                      style={{ fontSize: 11, flexShrink: 0 }}>
-                      {food.isAvailable ? 'Active' : 'Off'}
+                  <div className="mt-3 flex items-center gap-2 border-t border-[#E5E7EB] pt-3 text-xs text-[#64748B]">
+                    <span className="inline-flex items-center gap-1 font-medium text-[#111827]">
+                      <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                      {vendor.rating}
                     </span>
+                    <span>•</span>
+                    <span>{vendor.totalOrders.toLocaleString()} orders</span>
+                    <span>•</span>
+                    <span>{vendor.city}</span>
                   </div>
-                ))}
-              </div>
-            </div>
-          )}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
 
-          {/* ── USERS ── */}
-          {activeTab === 'Users' && (
-            <div>
-              <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 20 }}>Registered Users</h2>
-              {[
-                { name: 'Rahul Sharma', email: 'customer@bitezy.com', role: 'Customer', orders: 24, joined: 'Jan 2025' },
-                { name: 'Vikram Patel', email: 'restaurant@bitezy.com', role: 'Restaurant Owner', orders: 8420, joined: 'Mar 2024' },
-                { name: 'Sunita Mehta', email: 'chef@bitezy.com', role: 'Home Chef', orders: 1850, joined: 'Jun 2024' },
-                { name: 'Bitezy Admin', email: 'admin@bitezy.com', role: 'Admin', orders: 0, joined: 'Jan 2024' },
-              ].map((u, i) => (
-                <div key={i} style={{
-                  background: 'var(--bg-card)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 14,
-                  padding: '16px 20px',
-                  marginBottom: 12,
-                  display: 'flex', alignItems: 'center', gap: 16,
-                }}>
-                  <div style={{
-                    width: 44, height: 44,
-                    background: ['linear-gradient(135deg,#FF6B35,#FF3B30)', 'linear-gradient(135deg,#3B82F6,#6366F1)', 'linear-gradient(135deg,#10B981,#059669)', 'linear-gradient(135deg,#8B5CF6,#7C3AED)'][i],
-                    borderRadius: '50%',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 18, fontWeight: 700, color: '#fff', flexShrink: 0,
-                  }}>
-                    {u.name.charAt(0)}
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 15, fontWeight: 600, color: '#fff', marginBottom: 3 }}>{u.name}</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{u.email}</div>
-                  </div>
-                  <div style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: '#fff' }}>{u.orders.toLocaleString()}</div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>orders</div>
-                  </div>
-                  <div style={{ textAlign: 'center' }}>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{u.joined}</div>
-                  </div>
-                  <span className={`badge ${
-                    u.role === 'Customer' ? 'badge-orange' :
-                    u.role === 'Restaurant Owner' ? 'badge-blue' :
-                    u.role === 'Home Chef' ? 'badge-green' : 'badge-purple'
-                  }`}>
-                    {u.role}
-                  </span>
+          <Dialog open={addVendorOpen} onOpenChange={setAddVendorOpen}>
+            <DialogContent className="border border-[#E5E7EB] bg-white text-[#111827] sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>Add New Vendor</DialogTitle>
+                <DialogDescription className="text-xs text-[#64748B]">
+                  Onboard a new restaurant or home chef partner.
+                </DialogDescription>
+              </DialogHeader>
+              <form onSubmit={handleAddVendor} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-[#111827]">
+                    Vendor Name <span className="text-red-600">*</span>
+                  </Label>
+                  <Input
+                    required
+                    placeholder="e.g. Royal Kitchen"
+                    value={newVendor.name}
+                    onChange={e => setNewVendor(p => ({ ...p, name: e.target.value }))}
+                    className="h-10 border-[#E5E7EB] bg-white"
+                  />
                 </div>
-              ))}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-medium text-[#111827]">Type</Label>
+                    <Select
+                      value={newVendor.type}
+                      onValueChange={v => setNewVendor(p => ({ ...p, type: v as 'restaurant' | 'chef' }))}
+                    >
+                      <SelectTrigger className="h-10 w-full border-[#E5E7EB] bg-white">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="border-[#E5E7EB] bg-white">
+                        <SelectItem value="restaurant">Restaurant</SelectItem>
+                        <SelectItem value="chef">Home Chef</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-medium text-[#111827]">City</Label>
+                    <Input
+                      value={newVendor.city}
+                      onChange={e => setNewVendor(p => ({ ...p, city: e.target.value }))}
+                      className="h-10 border-[#E5E7EB] bg-white"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-[#111827]">Address</Label>
+                  <Input
+                    placeholder="Street & locality"
+                    value={newVendor.address}
+                    onChange={e => setNewVendor(p => ({ ...p, address: e.target.value }))}
+                    className="h-10 border-[#E5E7EB] bg-white"
+                  />
+                </div>
+                <DialogFooter className="border-t border-[#E5E7EB] bg-[#F8FAFC]">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setAddVendorOpen(false)}
+                    className="border-[#E5E7EB]"
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" className="bg-[#111827] text-white hover:bg-[#1f2937]">
+                    Save Vendor
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
+      )}
+
+      {/* ── FOOD ITEMS ── */}
+      {activeTab === 'Food Items' && (
+        <div className="space-y-5">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="text-lg font-bold text-[#111827]">
+                All Food Items ({filteredFoods.length})
+              </h2>
+              <p className="text-sm text-[#64748B]">Complete dish catalog across all vendors</p>
+            </div>
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+              <Input
+                placeholder="Search dish, vendor, or cuisine..."
+                value={foodSearch}
+                onChange={e => {
+                  setFoodSearch(e.target.value);
+                  setFoodPage(1);
+                }}
+                className="h-9 border-[#E5E7EB] bg-white pl-9 text-sm"
+              />
+            </div>
+          </div>
+
+          <Card className="border border-[#E5E7EB] bg-white shadow-2xs">
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader className="bg-[#F8FAFC]">
+                  <TableRow className="border-[#E5E7EB] hover:bg-[#F8FAFC]">
+                    <TableHead className="pl-6 text-xs font-semibold text-[#64748B]">Dish</TableHead>
+                    <TableHead className="text-xs font-semibold text-[#64748B]">Vendor</TableHead>
+                    <TableHead className="text-xs font-semibold text-[#64748B]">Cuisine</TableHead>
+                    <TableHead className="text-xs font-semibold text-[#64748B]">Diet</TableHead>
+                    <TableHead className="text-xs font-semibold text-[#64748B]">Rating</TableHead>
+                    <TableHead className="text-xs font-semibold text-[#64748B]">Price</TableHead>
+                    <TableHead className="pr-6 text-right text-xs font-semibold text-[#64748B]">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paginatedFoods.map(food => (
+                    <TableRow key={food.id} className="border-[#E5E7EB]">
+                      <TableCell className="pl-6">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={food.image}
+                            alt={food.name}
+                            className="h-10 w-10 shrink-0 rounded-lg border border-[#E5E7EB] object-cover"
+                            onError={e => {
+                              (e.target as HTMLImageElement).src =
+                                'https://images.unsplash.com/photo-1625398407796-82650a8c135f?w=200&h=200&fit=crop';
+                            }}
+                          />
+                          <div className="min-w-0">
+                            <div className="truncate font-semibold text-[#111827]">{food.name}</div>
+                            <div className="text-xs text-[#64748B]">{food.category}</div>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-[#111827]">{food.vendorName}</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant="secondary"
+                          className="border border-[#E5E7EB] bg-[#F8FAFC] text-xs font-medium text-[#64748B]"
+                        >
+                          {food.cuisine}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <DietIndicator isVeg={food.isVeg} size="sm" />
+                      </TableCell>
+                      <TableCell>
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-[#111827]">
+                          <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                          {food.rating}
+                        </span>
+                      </TableCell>
+                      <TableCell className="font-semibold text-[#111827]">₹{food.price}</TableCell>
+                      <TableCell className="pr-6 text-right">
+                        <Badge
+                          className={cn(
+                            'border text-xs',
+                            food.isAvailable
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50'
+                              : 'border-red-200 bg-red-50 text-red-700 hover:bg-red-50'
+                          )}
+                        >
+                          {food.isAvailable ? 'Active' : 'Off'}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between text-xs text-[#64748B]">
+              <span>
+                Page <strong className="text-[#111827]">{safePage}</strong> of {totalPages}
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={safePage <= 1}
+                  onClick={() => setFoodPage(p => Math.max(1, p - 1))}
+                  className="h-8 gap-1 border-[#E5E7EB]"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setFoodPage(p => Math.min(totalPages, p + 1))}
+                  className="h-8 gap-1 border-[#E5E7EB]"
+                >
+                  Next
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
             </div>
           )}
         </div>
-      </div>
-    </div>
+      )}
+
+      {/* ── USERS ── */}
+      {activeTab === 'Users' && (
+        <Card className="border border-[#E5E7EB] bg-white shadow-2xs">
+          <CardHeader>
+            <CardTitle className="text-base font-semibold text-[#111827]">Registered Users</CardTitle>
+            <CardDescription className="text-xs text-[#64748B]">
+              Accounts across customer, vendor, and administrative roles
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader className="bg-[#F8FAFC]">
+                <TableRow className="border-[#E5E7EB] hover:bg-[#F8FAFC]">
+                  <TableHead className="pl-6 text-xs font-semibold text-[#64748B]">User</TableHead>
+                  <TableHead className="text-xs font-semibold text-[#64748B]">Email</TableHead>
+                  <TableHead className="text-xs font-semibold text-[#64748B]">Orders</TableHead>
+                  <TableHead className="text-xs font-semibold text-[#64748B]">Joined</TableHead>
+                  <TableHead className="pr-6 text-right text-xs font-semibold text-[#64748B]">Role</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {REGISTERED_USERS.map(u => (
+                  <TableRow key={u.email} className="border-[#E5E7EB]">
+                    <TableCell className="pl-6">
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-8 w-8 border border-[#E5E7EB]">
+                          <AvatarFallback className="bg-[#F8FAFC] text-xs font-semibold text-[#111827]">
+                            {u.name.charAt(0)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <span className="font-semibold text-[#111827]">{u.name}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-[#64748B]">{u.email}</TableCell>
+                    <TableCell className="font-medium text-[#111827]">
+                      {u.orders.toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-[#64748B]">{u.joined}</TableCell>
+                    <TableCell className="pr-6 text-right">
+                      <Badge
+                        className={cn(
+                          'border text-xs font-medium',
+                          u.role === 'Customer'
+                            ? 'border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-50'
+                            : u.role === 'Restaurant Owner'
+                            ? 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-50'
+                            : u.role === 'Home Chef'
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50'
+                            : 'border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-50'
+                        )}
+                      >
+                        {u.role}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
+    </DashboardShell>
   );
 }

@@ -1,680 +1,546 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import {
+  LayoutDashboard,
+  TrendingUp,
+  UtensilsCrossed,
+  Package,
+  Store,
+  IndianRupee,
+  Star,
+  Plus,
+  Pencil,
+  Search,
+  Activity,
+} from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
-import { FOOD_ITEMS, VENDORS, getVendorAnalytics, CATEGORIES } from '@/lib/data';
+import { FOOD_ITEMS, VENDORS, getVendorAnalytics } from '@/lib/data';
 import { FoodItem } from '@/types';
 import AnalyticsChart from '@/components/AnalyticsChart';
+import { DashboardShell, DashboardNavItem } from '@/components/DashboardShell';
+import { KpiCard } from '@/components/KpiCard';
+import { DietIndicator } from '@/components/DietIndicator';
+import { MenuItemDialog, MenuItemFormValues } from '@/components/MenuItemDialog';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
-const TABS = ['Overview', 'Analytics', 'Menu', 'Orders'] as const;
-type Tab = typeof TABS[number];
+type Tab = 'Overview' | 'Analytics' | 'Menu' | 'Orders';
+
+const NAV_ITEMS: DashboardNavItem<Tab>[] = [
+  { id: 'Overview', label: 'Overview', icon: LayoutDashboard, domId: 'sidebar-overview' },
+  { id: 'Analytics', label: 'Analytics', icon: TrendingUp, domId: 'sidebar-analytics' },
+  { id: 'Menu', label: 'Menu', icon: UtensilsCrossed, domId: 'sidebar-menu' },
+  { id: 'Orders', label: 'Orders', icon: Package, domId: 'sidebar-orders' },
+];
+
+const RESTAURANT_ORDERS = [
+  { id: 'ORD-2401', customer: 'Rahul S.', items: 3, total: 920, status: 'Delivered', time: '2h ago' },
+  { id: 'ORD-2402', customer: 'Priya M.', items: 2, total: 560, status: 'Preparing', time: '15 min ago' },
+  { id: 'ORD-2403', customer: 'Amit K.', items: 4, total: 1240, status: 'Out for Delivery', time: '25 min ago' },
+  { id: 'ORD-2404', customer: 'Sneha P.', items: 1, total: 280, status: 'Pending', time: '5 min ago' },
+];
 
 export default function RestaurantPage() {
   const { user, logout } = useAuth();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<Tab>('Overview');
   const [foodsList, setFoodsList] = useState<FoodItem[]>(FOOD_ITEMS);
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [newItem, setNewItem] = useState({
-    name: '',
-    category: 'Main Course',
-    cuisine: 'North Indian',
-    price: '',
-    image: 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=600&h=400&fit=crop',
-    description: '',
-    isVeg: true,
-    prepTime: '20',
+  const [menuSearch, setMenuSearch] = useState('');
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<FoodItem | null>(null);
+  const nextIdRef = useRef(1);
+
+  const initialVendor = VENDORS.find(v => v.ownerId === user?.id) || VENDORS[0];
+  const [vendorProfile, setVendorProfile] = useState({
+    name: initialVendor.name,
+    description: initialVendor.description,
+    isOpen: initialVendor.isOpen,
   });
+  const [profileDialogOpen, setProfileDialogOpen] = useState(false);
 
   useEffect(() => {
-    if (!user) { router.push('/'); return; }
-    if (user.role !== 'restaurant') { router.push('/'); return; }
+    if (!user) {
+      router.push('/');
+      return;
+    }
+    if (user.role !== 'restaurant') {
+      router.push('/');
+      return;
+    }
   }, [user, router]);
 
   if (!user) return null;
 
   const vendor = VENDORS.find(v => v.ownerId === user.id) || VENDORS[0];
   const myFoods = foodsList.filter(f => f.vendorId === vendor.id);
+  const filteredMyFoods = myFoods.filter(
+    f =>
+      !menuSearch.trim() ||
+      f.name.toLowerCase().includes(menuSearch.toLowerCase()) ||
+      f.category.toLowerCase().includes(menuSearch.toLowerCase())
+  );
   const analytics = getVendorAnalytics(vendor.id);
 
-  const handleAddItem = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newItem.name.trim() || !newItem.price) return;
-    const createdItem: FoodItem = {
-      id: `f-${Date.now()}`,
-      name: newItem.name.trim(),
-      description: newItem.description.trim() || 'Signature culinary preparation.',
-      price: Number(newItem.price) || 200,
-      image: newItem.image.trim() || 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=600&h=400&fit=crop',
-      category: newItem.category,
-      cuisine: newItem.cuisine,
-      vendorId: vendor.id,
-      vendorName: vendor.name,
-      vendorType: 'restaurant',
-      rating: 4.8,
-      ratingCount: 1,
-      isVeg: newItem.isVeg,
-      isSpicy: false,
-      prepTime: Number(newItem.prepTime) || 20,
-      tags: ['restaurant special', 'fresh'],
-      isAvailable: true,
-    };
-    setFoodsList(prev => [createdItem, ...prev]);
-    setIsAddModalOpen(false);
-    setNewItem({
-      name: '',
-      category: 'Main Course',
-      cuisine: 'North Indian',
-      price: '',
-      image: 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=600&h=400&fit=crop',
-      description: '',
-      isVeg: true,
-      prepTime: '20',
-    });
+  const handleOpenAdd = () => {
+    setEditingItem(null);
+    setDialogOpen(true);
+  };
+
+  const handleOpenEdit = (food: FoodItem) => {
+    setEditingItem(food);
+    setDialogOpen(true);
+  };
+
+  const handleSaveItem = (values: MenuItemFormValues) => {
+    if (editingItem) {
+      setFoodsList(prev =>
+        prev.map(f =>
+          f.id === editingItem.id
+            ? {
+              ...f,
+              name: values.name.trim(),
+              price: Number(values.price) || f.price,
+              category: values.category,
+              cuisine: values.cuisine,
+              image: values.image.trim() || f.image,
+              description: values.description.trim() || f.description,
+              isVeg: values.isVeg,
+              prepTime: Number(values.prepTime) || f.prepTime,
+            }
+            : f
+        )
+      );
+      toast.success(`Updated "${values.name.trim()}"`);
+    } else {
+      const createdItem: FoodItem = {
+        id: `f-custom-${nextIdRef.current++}`,
+        name: values.name.trim(),
+        description: values.description.trim() || 'Signature culinary preparation.',
+        price: Number(values.price) || 200,
+        image:
+          values.image.trim() ||
+          'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=600&h=400&fit=crop',
+        category: values.category,
+        cuisine: values.cuisine,
+        vendorId: vendor.id,
+        vendorName: vendorProfile.name,
+        vendorType: 'restaurant',
+        rating: 4.8,
+        ratingCount: 1,
+        isVeg: values.isVeg,
+        isSpicy: false,
+        prepTime: Number(values.prepTime) || 20,
+        tags: ['restaurant special', 'fresh'],
+        isAvailable: true,
+      };
+      setFoodsList(prev => [createdItem, ...prev]);
+      toast.success(`Added "${createdItem.name}" to menu`);
+    }
+  };
+
+  const pageTitleMap: Record<Tab, string> = {
+    Overview: 'Restaurant Overview',
+    Analytics: 'Sales Analytics',
+    Menu: 'Menu Management',
+    Orders: 'Orders',
   };
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: 'var(--bg-dark)' }}>
-      {/* Sidebar */}
-      <div style={{
-        width: 240,
-        background: '#111',
-        borderRight: '1px solid var(--border)',
-        display: 'flex',
-        flexDirection: 'column',
-        padding: '24px 16px',
-        position: 'sticky',
-        top: 0,
-        height: '100vh',
-        flexShrink: 0,
-      }}>
-        <div style={{ marginBottom: 32 }}>
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8,
-          }}>
-            <div style={{
-              width: 36, height: 36,
-              background: 'linear-gradient(135deg, #FF6B35, #FF3B30)',
-              borderRadius: 10, display: 'flex',
-              alignItems: 'center', justifyContent: 'center',
-              fontSize: 18,
-            }}>🍱</div>
-            <span style={{
-              fontSize: 20, fontWeight: 900,
-              background: 'linear-gradient(135deg, #FF6B35, #FF3B30)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              backgroundClip: 'text',
-            }}>Bitezy</span>
+    <DashboardShell
+      panelLabel="Restaurant Panel"
+      roleTitle="Restaurant Owner"
+      userName={user.name}
+      pageTitle={pageTitleMap[activeTab]}
+      pageSubtitle={`${vendorProfile.name} • ${vendor.address}`}
+      navItems={NAV_ITEMS}
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+      onLogout={logout}
+    >
+      {/* ── OVERVIEW ── */}
+      {activeTab === 'Overview' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <KpiCard
+              label="Total Orders"
+              value={analytics.totalOrders.toLocaleString()}
+              icon={Package}
+              trend="+12%"
+              subtitle="vs last month"
+              accentClassName="bg-orange-50 text-orange-600 border-orange-100"
+            />
+            <KpiCard
+              label="Total Revenue"
+              value={`₹${(analytics.totalRevenue / 100000).toFixed(1)}L`}
+              icon={IndianRupee}
+              trend="+8%"
+              subtitle="vs last month"
+              accentClassName="bg-emerald-50 text-emerald-600 border-emerald-100"
+            />
+            <KpiCard
+              label="Today Orders"
+              value={analytics.todayOrders}
+              icon={Activity}
+              trend="+5"
+              subtitle="live today"
+              accentClassName="bg-blue-50 text-blue-600 border-blue-100"
+            />
+            <KpiCard
+              label="Customer Rating"
+              value={`${analytics.customerSatisfaction} / 5`}
+              icon={Star}
+              subtitle="Excellent standing"
+              accentClassName="bg-amber-50 text-amber-600 border-amber-100"
+            />
           </div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
-            Restaurant Panel
-          </div>
-        </div>
 
-        {/* Nav Items */}
-        {([
-          { tab: 'Overview', icon: '📊' },
-          { tab: 'Analytics', icon: '📈' },
-          { tab: 'Menu', icon: '🍽️' },
-          { tab: 'Orders', icon: '📦' },
-        ] as { tab: Tab; icon: string }[]).map(item => (
-          <button
-            key={item.tab}
-            id={`sidebar-${item.tab.toLowerCase()}`}
-            onClick={() => setActiveTab(item.tab)}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 10,
-              padding: '12px 14px',
-              borderRadius: 10,
-              border: 'none',
-              background: activeTab === item.tab ? 'rgba(255,107,53,0.12)' : 'transparent',
-              color: activeTab === item.tab ? 'var(--orange-primary)' : 'var(--text-secondary)',
-              fontWeight: activeTab === item.tab ? 600 : 400,
-              cursor: 'pointer',
-              fontSize: 14,
-              marginBottom: 4,
-              textAlign: 'left',
-              width: '100%',
-              transition: 'all 0.2s ease',
-              borderLeft: activeTab === item.tab ? '3px solid var(--orange-primary)' : '3px solid transparent',
-            }}
-            onMouseEnter={e => {
-              if (activeTab !== item.tab) {
-                (e.currentTarget as HTMLButtonElement).style.background = 'rgba(255,255,255,0.05)';
-                (e.currentTarget as HTMLButtonElement).style.color = '#fff';
-              }
-            }}
-            onMouseLeave={e => {
-              if (activeTab !== item.tab) {
-                (e.currentTarget as HTMLButtonElement).style.background = 'transparent';
-                (e.currentTarget as HTMLButtonElement).style.color = 'var(--text-secondary)';
-              }
-            }}
-          >
-            <span style={{ fontSize: 18 }}>{item.icon}</span>
-            {item.tab}
-          </button>
-        ))}
-
-        {/* Bottom */}
-        <div style={{ marginTop: 'auto' }}>
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 10,
-            padding: '12px 14px',
-            background: 'rgba(255,255,255,0.04)',
-            border: '1px solid var(--border)',
-            borderRadius: 12,
-            marginBottom: 12,
-          }}>
-            <div style={{
-              width: 36, height: 36,
-              background: 'linear-gradient(135deg, #3B82F6, #6366F1)',
-              borderRadius: '50%',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 14, fontWeight: 700, color: '#fff',
-            }}>
-              {user.name.charAt(0)}
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {user.name}
-              </div>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Restaurant Owner</div>
-            </div>
-          </div>
-          <button
-            onClick={logout}
-            style={{
-              width: '100%',
-              padding: '10px',
-              background: 'rgba(239,68,68,0.08)',
-              border: '1px solid rgba(239,68,68,0.2)',
-              borderRadius: 10,
-              color: '#EF4444',
-              cursor: 'pointer',
-              fontSize: 13,
-              fontWeight: 500,
-            }}
-          >
-            Sign Out
-          </button>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div style={{ flex: 1, overflowY: 'auto' }}>
-        {/* Header */}
-        <div style={{
-          padding: '24px 32px',
-          borderBottom: '1px solid var(--border)',
-          background: '#111',
-          position: 'sticky',
-          top: 0,
-          zIndex: 10,
-        }}>
-          <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 2 }}>
-            {activeTab === 'Overview' && '🏪 Restaurant Overview'}
-            {activeTab === 'Analytics' && '📈 Sales Analytics'}
-            {activeTab === 'Menu' && '🍽️ Menu Management'}
-            {activeTab === 'Orders' && '📦 Orders'}
-          </h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
-            {vendor.name} • {vendor.address}
-          </p>
-        </div>
-
-        <div style={{ padding: '32px' }}>
-          {/* ── OVERVIEW TAB ── */}
-          {activeTab === 'Overview' && (
-            <>
-              {/* Quick Stats */}
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-                gap: 16,
-                marginBottom: 32,
-              }}>
-                {[
-                  { label: 'Total Orders', value: analytics.totalOrders.toLocaleString(), icon: '📦', color: '#FF6B35', change: '+12%' },
-                  { label: 'Total Revenue', value: `₹${(analytics.totalRevenue / 100000).toFixed(1)}L`, icon: '💰', color: '#10B981', change: '+8%' },
-                  { label: 'Today Orders', value: analytics.todayOrders, icon: '🚀', color: '#3B82F6', change: '+5' },
-                  { label: 'Rating', value: `${analytics.customerSatisfaction} ⭐`, icon: '⭐', color: '#FFB347', change: 'Excellent' },
-                ].map(stat => (
-                  <div
-                    key={stat.label}
-                    style={{
-                      background: 'var(--bg-card)',
-                      border: '1px solid var(--border)',
-                      borderRadius: 16,
-                      padding: 20,
-                      transition: 'all 0.3s ease',
-                    }}
-                    onMouseEnter={e => {
-                      (e.currentTarget as HTMLDivElement).style.borderColor = `${stat.color}40`;
-                      (e.currentTarget as HTMLDivElement).style.transform = 'translateY(-2px)';
-                    }}
-                    onMouseLeave={e => {
-                      (e.currentTarget as HTMLDivElement).style.borderColor = 'var(--border)';
-                      (e.currentTarget as HTMLDivElement).style.transform = '';
-                    }}
-                  >
-                    <div style={{ fontSize: 28, marginBottom: 8 }}>{stat.icon}</div>
-                    <div style={{ fontSize: 24, fontWeight: 800, color: '#fff', marginBottom: 4 }}>
-                      {stat.value}
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{stat.label}</div>
-                    <div style={{ fontSize: 12, color: stat.color, marginTop: 6, fontWeight: 600 }}>
-                      {stat.change}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Vendor Profile */}
-              <div style={{
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border)',
-                borderRadius: 16,
-                overflow: 'hidden',
-                marginBottom: 24,
-              }}>
+          {/* Restaurant Profile Card */}
+          <Card className="overflow-hidden border border-[#E5E7EB] bg-white p-0 shadow-2xs">
+            <img
+              src={vendor.coverImage}
+              alt={vendorProfile.name}
+              className="h-44 w-full object-cover"
+            />
+            <CardContent className="p-6">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                 <img
-                  src={vendor.coverImage}
-                  alt={vendor.name}
-                  style={{ width: '100%', height: 180, objectFit: 'cover' }}
+                  src={vendor.image}
+                  alt={vendorProfile.name}
+                  className="h-16 w-16 shrink-0 rounded-xl border border-[#E5E7EB] object-cover"
                 />
-                <div style={{ padding: 24 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12 }}>
-                    <img
-                      src={vendor.image}
-                      alt={vendor.name}
-                      style={{ width: 60, height: 60, borderRadius: 12, objectFit: 'cover', border: '3px solid var(--orange-primary)' }}
-                    />
-                    <div>
-                      <h2 style={{ fontSize: 20, fontWeight: 700 }}>{vendor.name}</h2>
-                      <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
-                        <span className="badge badge-green">{vendor.isOpen ? '● Open' : '● Closed'}</span>
-                        <span className="badge badge-blue">🏪 Restaurant</span>
-                        <span style={{ color: '#FFB347', fontSize: 14 }}>⭐ {vendor.rating}</span>
-                      </div>
-                    </div>
-                    <button
-                      style={{
-                        marginLeft: 'auto',
-                        padding: '10px 20px',
-                        background: 'rgba(255,107,53,0.1)',
-                        border: '1px solid rgba(255,107,53,0.3)',
-                        borderRadius: 10,
-                        color: 'var(--orange-primary)',
-                        cursor: 'pointer',
-                        fontSize: 14,
-                        fontWeight: 600,
-                      }}
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <h2 className="text-xl font-bold text-[#111827]">{vendorProfile.name}</h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge
+                      className={cn(
+                        'border text-xs',
+                        vendorProfile.isOpen
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50'
+                          : 'border-red-200 bg-red-50 text-red-700 hover:bg-red-50'
+                      )}
                     >
-                      Edit Profile
-                    </button>
-                  </div>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: 14, lineHeight: 1.6 }}>
-                    {vendor.description}
-                  </p>
-                </div>
-              </div>
-
-              {/* Today's Stats */}
-              <div style={{
-                background: 'linear-gradient(135deg, rgba(255,107,53,0.12) 0%, rgba(255,59,48,0.06) 100%)',
-                border: '1px solid rgba(255,107,53,0.2)',
-                borderRadius: 16,
-                padding: 24,
-              }}>
-                <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 16 }}>⚡ Today's Performance</h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
-                  {[
-                    { label: 'Orders Today', value: analytics.todayOrders, icon: '📦' },
-                    { label: 'Revenue Today', value: `₹${analytics.todayRevenue.toLocaleString()}`, icon: '💰' },
-                    { label: 'Avg Order Value', value: `₹${Math.round(analytics.todayRevenue / analytics.todayOrders)}`, icon: '📊' },
-                  ].map(s => (
-                    <div key={s.label} style={{ textAlign: 'center' }}>
-                      <div style={{ fontSize: 28, marginBottom: 6 }}>{s.icon}</div>
-                      <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--orange-primary)' }}>{s.value}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{s.label}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </>
-          )}
-
-          {/* ── ANALYTICS TAB ── */}
-          {activeTab === 'Analytics' && (
-            <AnalyticsChart analytics={analytics} role="restaurant" />
-          )}
-
-          {/* ── MENU TAB ── */}
-          {activeTab === 'Menu' && (
-            <>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
-                <div>
-                  <h2 style={{ fontSize: 18, fontWeight: 700 }}>Your Menu Items</h2>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: 13 }}>{myFoods.length} items listed</p>
-                </div>
-                <button
-                  className="btn-primary"
-                  onClick={() => setIsAddModalOpen(true)}
-                  style={{ cursor: 'pointer' }}
-                >
-                  + Add Item
-                </button>
-              </div>
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-                gap: 16,
-              }}>
-                {myFoods.map(food => (
-                  <div
-                    key={food.id}
-                    style={{
-                      background: 'var(--bg-card)',
-                      border: '1px solid var(--border)',
-                      borderRadius: 14,
-                      overflow: 'hidden',
-                      transition: 'transform 0.2s ease',
-                    }}
-                  >
-                    <div style={{ position: 'relative', height: 160 }}>
-                      <img
-                        src={food.image}
-                        alt={food.name}
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        onError={e => {
-                          (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=600&h=400&fit=crop';
-                        }}
-                      />
-                      <span style={{
-                        position: 'absolute', top: 10, right: 10,
-                        width: 18, height: 18,
-                        border: `2px solid ${food.isVeg ? '#10B981' : '#EF4444'}`,
-                        borderRadius: 3,
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        background: 'rgba(0,0,0,0.6)',
-                      }}>
-                        <div style={{
-                          width: 8, height: 8, borderRadius: '50%',
-                          background: food.isVeg ? '#10B981' : '#EF4444',
-                        }} />
-                      </span>
-                    </div>
-                    <div style={{ padding: 14 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                        <h3 style={{ fontSize: 14, fontWeight: 600, color: '#fff', flex: 1 }}>{food.name}</h3>
-                      </div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)', margin: '4px 0 10px' }}>
-                        {food.category} • {food.cuisine}
-                      </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
-                        <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--orange-primary)' }}>₹{food.price}</span>
-                        <div style={{ display: 'flex', gap: 8 }}>
-                          <button
-                            onClick={() => {
-                              const newPrice = prompt(`Update price for ${food.name}:`, String(food.price));
-                              if (newPrice && !isNaN(Number(newPrice))) {
-                                setFoodsList(prev => prev.map(f => f.id === food.id ? { ...f, price: Number(newPrice) } : f));
-                              }
-                            }}
-                            style={{
-                              padding: '6px 12px',
-                              background: 'rgba(59,130,246,0.1)',
-                              border: '1px solid rgba(59,130,246,0.3)',
-                              borderRadius: 8,
-                              color: '#3B82F6',
-                              cursor: 'pointer',
-                              fontSize: 12,
-                            }}
-                          >
-                            Edit
-                          </button>
-                          <button
-                            onClick={() => {
-                              setFoodsList(prev => prev.map(f => f.id === food.id ? { ...f, isAvailable: !f.isAvailable } : f));
-                            }}
-                            style={{
-                              padding: '6px 12px',
-                              background: food.isAvailable ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
-                              border: `1px solid ${food.isAvailable ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}`,
-                              borderRadius: 8,
-                              color: food.isAvailable ? '#10B981' : '#EF4444',
-                              cursor: 'pointer',
-                              fontSize: 12,
-                            }}
-                          >
-                            {food.isAvailable ? '● On' : '● Off'}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Add New Item Modal */}
-              {isAddModalOpen && (
-                <div style={{
-                  position: 'fixed', inset: 0,
-                  background: 'rgba(0,0,0,0.75)',
-                  backdropFilter: 'blur(6px)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  zIndex: 999, padding: 20,
-                }}>
-                  <div style={{
-                    background: '#1a1a1a',
-                    border: '1px solid var(--border)',
-                    borderRadius: 16,
-                    padding: 24,
-                    width: '100%',
-                    maxWidth: 480,
-                    boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
-                  }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-                      <h3 style={{ fontSize: 18, fontWeight: 700, color: '#fff' }}>+ Add Menu Item</h3>
-                      <button
-                        onClick={() => setIsAddModalOpen(false)}
-                        style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 20, cursor: 'pointer' }}
-                      >
-                        ✕
-                      </button>
-                    </div>
-
-                    <form onSubmit={handleAddItem} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                      <div>
-                        <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
-                          Item Name *
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={newItem.name}
-                          onChange={e => setNewItem({ ...newItem, name: e.target.value })}
-                          placeholder="e.g. Kadai Paneer"
-                          style={{
-                            width: '100%', padding: '10px 12px',
-                            background: '#222', border: '1px solid var(--border)',
-                            borderRadius: 8, color: '#fff', fontSize: 14,
-                          }}
-                        />
-                      </div>
-
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                        <div>
-                          <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
-                            Price (₹) *
-                          </label>
-                          <input
-                            type="number"
-                            required
-                            min="1"
-                            value={newItem.price}
-                            onChange={e => setNewItem({ ...newItem, price: e.target.value })}
-                            placeholder="280"
-                            style={{
-                              width: '100%', padding: '10px 12px',
-                              background: '#222', border: '1px solid var(--border)',
-                              borderRadius: 8, color: '#fff', fontSize: 14,
-                            }}
-                          />
-                        </div>
-                        <div>
-                          <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
-                            Category
-                          </label>
-                          <select
-                            value={newItem.category}
-                            onChange={e => setNewItem({ ...newItem, category: e.target.value })}
-                            style={{
-                              width: '100%', padding: '10px 12px',
-                              background: '#222', border: '1px solid var(--border)',
-                              borderRadius: 8, color: '#fff', fontSize: 14,
-                            }}
-                          >
-                            {CATEGORIES.filter(c => c !== 'All').map(c => (
-                              <option key={c} value={c}>{c}</option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
-                          Image URL
-                        </label>
-                        <input
-                          type="url"
-                          value={newItem.image}
-                          onChange={e => setNewItem({ ...newItem, image: e.target.value })}
-                          placeholder="https://images.unsplash.com/..."
-                          style={{
-                            width: '100%', padding: '10px 12px',
-                            background: '#222', border: '1px solid var(--border)',
-                            borderRadius: 8, color: '#fff', fontSize: 14,
-                          }}
-                        />
-                      </div>
-
-                      <div>
-                        <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
-                          Description
-                        </label>
-                        <textarea
-                          rows={2}
-                          value={newItem.description}
-                          onChange={e => setNewItem({ ...newItem, description: e.target.value })}
-                          placeholder="Describe the dish ingredients, spices, and flavors..."
-                          style={{
-                            width: '100%', padding: '10px 12px',
-                            background: '#222', border: '1px solid var(--border)',
-                            borderRadius: 8, color: '#fff', fontSize: 14, resize: 'none',
-                          }}
-                        />
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <label style={{ fontSize: 13, color: '#fff', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-                          <input
-                            type="checkbox"
-                            checked={newItem.isVeg}
-                            onChange={e => setNewItem({ ...newItem, isVeg: e.target.checked })}
-                          />
-                          Pure Vegetarian
-                        </label>
-                      </div>
-
-                      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 10 }}>
-                        <button
-                          type="button"
-                          onClick={() => setIsAddModalOpen(false)}
-                          style={{
-                            padding: '10px 16px', background: 'transparent',
-                            border: '1px solid var(--border)', borderRadius: 8,
-                            color: 'var(--text-secondary)', cursor: 'pointer',
-                          }}
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          type="submit"
-                          className="btn-primary"
-                          style={{ cursor: 'pointer', padding: '10px 20px' }}
-                        >
-                          Save Item
-                        </button>
-                      </div>
-                    </form>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-
-          {/* ── ORDERS TAB ── */}
-          {activeTab === 'Orders' && (
-            <div>
-              <h2 style={{ fontSize: 18, fontWeight: 700, marginBottom: 20 }}>Recent Orders</h2>
-              {[
-                { id: 'ORD-2401', customer: 'Rahul S.', items: 3, total: 920, status: 'Delivered', time: '2h ago' },
-                { id: 'ORD-2402', customer: 'Priya M.', items: 2, total: 560, status: 'Preparing', time: '15 min ago' },
-                { id: 'ORD-2403', customer: 'Amit K.', items: 4, total: 1240, status: 'Out for Delivery', time: '25 min ago' },
-                { id: 'ORD-2404', customer: 'Sneha P.', items: 1, total: 280, status: 'Pending', time: '5 min ago' },
-              ].map(order => (
-                <div
-                  key={order.id}
-                  style={{
-                    background: 'var(--bg-card)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 14,
-                    padding: '16px 20px',
-                    marginBottom: 12,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 20,
-                  }}
-                >
-                  <div style={{
-                    width: 44, height: 44,
-                    background: 'rgba(255,107,53,0.1)',
-                    border: '1px solid rgba(255,107,53,0.2)',
-                    borderRadius: 12,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 20, flexShrink: 0,
-                  }}>📦</div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-                      <span style={{ fontWeight: 700, color: '#fff' }}>{order.id}</span>
-                      <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{order.time}</span>
-                    </div>
-                    <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-                      {order.customer} • {order.items} items
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--orange-primary)', marginBottom: 4 }}>
-                      ₹{order.total}
-                    </div>
-                    <span className={`badge ${order.status === 'Delivered' ? 'badge-green' :
-                        order.status === 'Preparing' ? 'badge-orange' :
-                          order.status === 'Out for Delivery' ? 'badge-blue' :
-                            'badge-purple'
-                      }`}>
-                      {order.status}
+                      {vendorProfile.isOpen ? 'Open' : 'Closed'}
+                    </Badge>
+                    <Badge className="gap-1 border border-blue-200 bg-blue-50 text-xs text-blue-700 hover:bg-blue-50">
+                      <Store className="h-3 w-3" />
+                      Restaurant
+                    </Badge>
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#111827]">
+                      <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                      {vendor.rating}
                     </span>
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
+                <Button
+                  variant="outline"
+                  onClick={() => setProfileDialogOpen(true)}
+                  className="gap-1.5 border-[#E5E7EB] text-[#111827] hover:bg-[#F8FAFC]"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit Profile
+                </Button>
+              </div>
+              <p className="mt-4 text-sm leading-relaxed text-[#64748B]">
+                {vendorProfile.description}
+              </p>
+            </CardContent>
+          </Card>
+
+          {/* Today's Performance */}
+          <Card className="border border-[#E5E7EB] bg-white shadow-2xs">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base font-semibold text-[#111827]">
+                Today&apos;s Performance
+              </CardTitle>
+              <CardDescription className="text-xs text-[#64748B]">
+                Real-time daily summary for {vendorProfile.name}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-3">
+              {[
+                { label: 'Orders Today', value: analytics.todayOrders, icon: Package },
+                {
+                  label: 'Revenue Today',
+                  value: `₹${analytics.todayRevenue.toLocaleString()}`,
+                  icon: IndianRupee,
+                },
+                {
+                  label: 'Avg Order Value',
+                  value: `₹${Math.round(analytics.todayRevenue / analytics.todayOrders)}`,
+                  icon: TrendingUp,
+                },
+              ].map(metric => {
+                const MIcon = metric.icon;
+                return (
+                  <div
+                    key={metric.label}
+                    className="rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-4 text-center"
+                  >
+                    <MIcon className="mx-auto mb-2 h-5 w-5 text-[#EA580C]" />
+                    <div className="text-xl font-bold text-[#111827]">{metric.value}</div>
+                    <div className="mt-0.5 text-xs text-[#64748B]">{metric.label}</div>
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+
+          {/* Edit Profile Dialog */}
+          <Dialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen}>
+            <DialogContent className="border border-[#E5E7EB] bg-white text-[#111827] sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>Edit Restaurant Profile</DialogTitle>
+                <DialogDescription className="text-xs text-[#64748B]">
+                  Update your storefront name, description, and operating status.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-[#111827]">Restaurant Name</Label>
+                  <Input
+                    value={vendorProfile.name}
+                    onChange={e => setVendorProfile(p => ({ ...p, name: e.target.value }))}
+                    className="h-10 border-[#E5E7EB] bg-white"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-[#111827]">Description</Label>
+                  <Textarea
+                    rows={3}
+                    value={vendorProfile.description}
+                    onChange={e => setVendorProfile(p => ({ ...p, description: e.target.value }))}
+                    className="border-[#E5E7EB] bg-white resize-none"
+                  />
+                </div>
+                <div className="flex items-center justify-between rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] px-3.5 py-2.5">
+                  <div>
+                    <Label className="text-sm font-medium text-[#111827]">Accepting Orders</Label>
+                    <p className="text-xs text-[#64748B]">Toggle storefront open/closed status</p>
+                  </div>
+                  <Switch
+                    checked={vendorProfile.isOpen}
+                    onCheckedChange={checked => setVendorProfile(p => ({ ...p, isOpen: checked }))}
+                  />
+                </div>
+              </div>
+              <DialogFooter className="border-t border-[#E5E7EB] bg-[#F8FAFC]">
+                <Button
+                  variant="outline"
+                  onClick={() => setProfileDialogOpen(false)}
+                  className="border-[#E5E7EB]"
+                >
+                  Close
+                </Button>
+                <Button
+                  onClick={() => {
+                    setProfileDialogOpen(false);
+                    toast.success('Restaurant profile updated');
+                  }}
+                  className="bg-[#111827] text-white hover:bg-[#1f2937]"
+                >
+                  Save Profile
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
-      </div>
-    </div>
+      )}
+
+      {/* ── ANALYTICS ── */}
+      {activeTab === 'Analytics' && <AnalyticsChart analytics={analytics} role="restaurant" />}
+
+      {/* ── MENU ── */}
+      {activeTab === 'Menu' && (
+        <div className="space-y-6">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="text-lg font-bold text-[#111827]">Your Menu Items</h2>
+              <p className="text-sm text-[#64748B]">{myFoods.length} items listed</p>
+            </div>
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <div className="relative w-full sm:w-64">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+                <Input
+                  placeholder="Filter menu items..."
+                  value={menuSearch}
+                  onChange={e => setMenuSearch(e.target.value)}
+                  className="h-9 border-[#E5E7EB] bg-white pl-9 text-sm"
+                />
+              </div>
+              <Button
+                onClick={handleOpenAdd}
+                className="h-9 gap-1.5 bg-[#111827] text-white hover:bg-[#1f2937]"
+              >
+                <Plus className="h-4 w-4" />
+                Add Item
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filteredMyFoods.map(food => (
+              <Card
+                key={food.id}
+                className="flex flex-col overflow-hidden border border-[#E5E7EB] bg-white p-0 shadow-2xs transition-shadow hover:shadow-md"
+              >
+                <div className="relative h-40 w-full bg-slate-100">
+                  <img
+                    src={food.image}
+                    alt={food.name}
+                    className="h-full w-full object-cover"
+                    onError={e => {
+                      (e.target as HTMLImageElement).src =
+                        'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=600&h=400&fit=crop';
+                    }}
+                  />
+                  <div className="absolute top-3 right-3">
+                    <DietIndicator isVeg={food.isVeg} />
+                  </div>
+                </div>
+
+                <CardContent className="flex flex-1 flex-col justify-between p-4">
+                  <div>
+                    <h3 className="line-clamp-1 text-sm font-semibold text-[#111827]">
+                      {food.name}
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[#64748B]">
+                      {food.category} • {food.cuisine}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-[#E5E7EB] pt-3">
+                    <span className="text-base font-bold text-[#111827]">₹{food.price}</span>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleOpenEdit(food)}
+                        className="h-8 gap-1 border-[#E5E7EB] px-2.5 text-xs text-[#111827] hover:bg-[#F8FAFC]"
+                      >
+                        <Pencil className="h-3 w-3" />
+                        Edit
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setFoodsList(prev =>
+                            prev.map(f =>
+                              f.id === food.id ? { ...f, isAvailable: !f.isAvailable } : f
+                            )
+                          );
+                          toast.info(
+                            `${food.name} turned ${food.isAvailable ? 'Off' : 'On'}`
+                          );
+                        }}
+                        className={cn(
+                          'h-8 px-2.5 text-xs font-medium',
+                          food.isAvailable
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                            : 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
+                        )}
+                      >
+                        {food.isAvailable ? 'On' : 'Off'}
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          <MenuItemDialog
+            open={dialogOpen}
+            onOpenChange={setDialogOpen}
+            editingItem={editingItem}
+            defaultCuisine="North Indian"
+            defaultImage="https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?w=600&h=400&fit=crop"
+            titleAdd="Add Menu Item"
+            titleEdit="Edit Menu Item"
+            onSubmit={handleSaveItem}
+          />
+        </div>
+      )}
+
+      {/* ── ORDERS ── */}
+      {activeTab === 'Orders' && (
+        <Card className="border border-[#E5E7EB] bg-white shadow-2xs">
+          <CardHeader>
+            <CardTitle className="text-base font-semibold text-[#111827]">Recent Orders</CardTitle>
+            <CardDescription className="text-xs text-[#64748B]">
+              Incoming and completed orders for {vendorProfile.name}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader className="bg-[#F8FAFC]">
+                <TableRow className="border-[#E5E7EB] hover:bg-[#F8FAFC]">
+                  <TableHead className="pl-6 text-xs font-semibold text-[#64748B]">Order ID</TableHead>
+                  <TableHead className="text-xs font-semibold text-[#64748B]">Customer</TableHead>
+                  <TableHead className="text-xs font-semibold text-[#64748B]">Items</TableHead>
+                  <TableHead className="text-xs font-semibold text-[#64748B]">Time</TableHead>
+                  <TableHead className="text-xs font-semibold text-[#64748B]">Status</TableHead>
+                  <TableHead className="pr-6 text-right text-xs font-semibold text-[#64748B]">Total</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {RESTAURANT_ORDERS.map(order => (
+                  <TableRow key={order.id} className="border-[#E5E7EB]">
+                    <TableCell className="pl-6 font-semibold text-[#111827]">{order.id}</TableCell>
+                    <TableCell className="text-[#111827]">{order.customer}</TableCell>
+                    <TableCell className="text-[#64748B]">{order.items} items</TableCell>
+                    <TableCell className="text-[#64748B]">{order.time}</TableCell>
+                    <TableCell>
+                      <Badge
+                        className={cn(
+                          'border text-xs font-medium',
+                          order.status === 'Delivered'
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-50'
+                            : order.status === 'Preparing'
+                              ? 'border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-50'
+                              : order.status === 'Out for Delivery'
+                                ? 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-50'
+                                : 'border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-50'
+                        )}
+                      >
+                        {order.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="pr-6 text-right font-semibold text-[#111827]">
+                      ₹{order.total}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
+    </DashboardShell>
   );
 }

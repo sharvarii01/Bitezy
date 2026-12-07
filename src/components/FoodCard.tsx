@@ -1,12 +1,21 @@
 'use client';
 
 import React, { useState } from 'react';
+import { Clock, Star, ChefHat, Store, Flame, Tag, Plus, Check } from 'lucide-react';
+import { toast } from 'sonner';
 import { FoodItem } from '@/types';
 import { useCart } from '@/context/CartContext';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { DietIndicator } from '@/components/DietIndicator';
+import { cn } from '@/lib/utils';
 
 interface FoodCardProps {
   food: FoodItem;
 }
+
+const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1625398407796-82650a8c135f?w=600&h=400&fit=crop';
 
 export default function FoodCard({ food }: FoodCardProps) {
   const { addItem, items } = useCart();
@@ -20,172 +29,126 @@ export default function FoodCard({ food }: FoodCardProps) {
   const handleAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
     addItem(food);
+    toast.success(`Added ${food.name} to cart`);
   };
 
   return (
-    <div
-      className="food-card"
-      style={{ display: 'flex', flexDirection: 'column' }}
-    >
+    <Card className="group flex h-full flex-col overflow-hidden border border-[#E5E7EB] bg-white p-0 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md">
       {/* Image */}
-      <div style={{ position: 'relative', overflow: 'hidden', height: 200, flexShrink: 0 }}>
+      <div className="relative h-48 w-full shrink-0 overflow-hidden bg-slate-100">
         <img
-          src={imgError
-            ? `https://images.unsplash.com/photo-1625398407796-82650a8c135f?w=600&h=400&fit=crop`
-            : food.image}
+          src={imgError ? FALLBACK_IMAGE : food.image}
           alt={food.name}
-          className="food-card-img"
           onError={() => setImgError(true)}
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
         />
-        {/* Overlay gradient */}
-        <div style={{
-          position: 'absolute', inset: 0,
-          background: 'linear-gradient(to top, rgba(0,0,0,0.6) 0%, transparent 40%)',
-          pointerEvents: 'none',
-        }} />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
 
-        {/* Badges */}
-        <div style={{
-          position: 'absolute', top: 10, left: 10,
-          display: 'flex', flexDirection: 'column', gap: 6,
-        }}>
+        {/* Top-left Badges */}
+        <div className="absolute top-3 left-3 flex flex-col gap-1.5">
           {food.discount && (
-            <span className="badge badge-orange">
-              🏷️ {food.discount}% OFF
-            </span>
+            <Badge className="gap-1 border-0 bg-[#EA580C] text-white shadow-xs hover:bg-[#EA580C]">
+              <Tag className="h-3 w-3" />
+              {food.discount}% OFF
+            </Badge>
           )}
           {food.tags.includes('bestseller') && (
-            <span className="badge badge-gold">
-              🔥 Bestseller
-            </span>
+            <Badge className="gap-1 border border-amber-200 bg-amber-50 text-amber-800 shadow-xs hover:bg-amber-50">
+              <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
+              Bestseller
+            </Badge>
           )}
         </div>
 
-        {/* Veg/Non-veg indicator */}
-        <div style={{
-          position: 'absolute', top: 10, right: 10,
-          width: 22, height: 22,
-          border: `2px solid ${food.isVeg ? '#10B981' : '#EF4444'}`,
-          borderRadius: 4,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: 'rgba(0,0,0,0.6)',
-        }}>
-          <div style={{
-            width: 10, height: 10,
-            borderRadius: '50%',
-            background: food.isVeg ? '#10B981' : '#EF4444',
-          }} />
+        {/* Veg / Non-Veg Indicator */}
+        <div className="absolute top-3 right-3">
+          <DietIndicator isVeg={food.isVeg} />
         </div>
 
-        {/* Prep time */}
-        <div style={{
-          position: 'absolute', bottom: 10, left: 10,
-          background: 'rgba(0,0,0,0.7)',
-          backdropFilter: 'blur(4px)',
-          borderRadius: 100,
-          padding: '4px 10px',
-          fontSize: 12, color: '#fff',
-          display: 'flex', alignItems: 'center', gap: 4,
-        }}>
-          ⏱ {food.prepTime} min
+        {/* Prep Time Pill */}
+        <div className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-md bg-white/95 px-2 py-1 text-xs font-medium text-[#111827] shadow-xs">
+          <Clock className="h-3.5 w-3.5 text-[#64748B]" />
+          {food.prepTime} min
         </div>
       </div>
 
       {/* Content */}
-      <div style={{ padding: '16px', flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <div style={{ flex: 1 }}>
-          <h3 style={{
-            fontSize: 15, fontWeight: 700, marginBottom: 4,
-            color: '#fff', lineHeight: 1.3,
-          }}>
-            {food.name}
-          </h3>
-          <p style={{
-            fontSize: 13, color: 'var(--text-secondary)',
-            lineHeight: 1.5, marginBottom: 10,
-            display: '-webkit-box',
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}>
-            {food.description}
-          </p>
-
-          {/* Vendor */}
-          <div style={{
-            fontSize: 12, color: 'var(--text-muted)',
-            marginBottom: 10,
-            display: 'flex', alignItems: 'center', gap: 6,
-          }}>
-            <span>{food.vendorType === 'chef' ? '👩‍🍳' : '🏪'}</span>
-            <span>{food.vendorName}</span>
-            {food.isSpicy && <span title="Spicy">🌶️</span>}
+      <CardContent className="flex flex-1 flex-col justify-between p-4">
+        <div className="space-y-2.5">
+          <div>
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="line-clamp-1 text-base font-semibold text-[#111827]">
+                {food.name}
+              </h3>
+              {food.isSpicy && (
+                <span title="Spicy" aria-label="Spicy" className="shrink-0 text-red-500">
+                  <Flame className="h-4 w-4" />
+                </span>
+              )}
+            </div>
+            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#64748B]">
+              {food.description}
+            </p>
           </div>
 
-          {/* Rating & Cuisine */}
-          <div style={{
-            display: 'flex', alignItems: 'center',
-            justifyContent: 'space-between', marginBottom: 12,
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <span style={{ color: '#FFB347', fontSize: 13 }}>⭐ {food.rating}</span>
-              <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>({food.ratingCount})</span>
+          <div className="flex items-center gap-1.5 text-xs text-[#64748B]">
+            {food.vendorType === 'chef' ? (
+              <ChefHat className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+            ) : (
+              <Store className="h-3.5 w-3.5 shrink-0 text-blue-600" />
+            )}
+            <span className="truncate font-medium text-[#111827]">{food.vendorName}</span>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <div className="flex items-center gap-1 text-xs">
+              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+              <span className="font-semibold text-[#111827]">{food.rating}</span>
+              <span className="text-[#64748B]">({food.ratingCount})</span>
             </div>
-            <span className="badge badge-blue" style={{ fontSize: 11 }}>{food.cuisine}</span>
+            <Badge
+              variant="secondary"
+              className="border border-[#E5E7EB] bg-[#F8FAFC] text-[11px] font-medium text-[#64748B]"
+            >
+              {food.cuisine}
+            </Badge>
           </div>
         </div>
 
-        {/* Price + Add */}
-        <div style={{
-          display: 'flex', alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingTop: 12,
-          borderTop: '1px solid var(--border)',
-        }}>
-          <div>
-            <div style={{ fontSize: 18, fontWeight: 800, color: '#fff' }}>
-              ₹{effectivePrice}
-            </div>
+        {/* Price & Action */}
+        <div className="mt-4 flex items-center justify-between border-t border-[#E5E7EB] pt-3">
+          <div className="flex items-baseline gap-2">
+            <span className="text-lg font-bold text-[#111827]">₹{effectivePrice}</span>
             {food.discount && (
-              <div style={{
-                fontSize: 12, color: 'var(--text-muted)',
-                textDecoration: 'line-through',
-              }}>
-                ₹{food.price}
-              </div>
+              <span className="text-xs text-[#64748B] line-through">₹{food.price}</span>
             )}
           </div>
 
-          <button
+          <Button
             id={`add-${food.id}`}
+            size="sm"
             onClick={handleAdd}
-            style={{
-              background: cartItem
-                ? 'linear-gradient(135deg, #10B981, #059669)'
-                : 'linear-gradient(135deg, #FF6B35, #FF3B30)',
-              border: 'none',
-              borderRadius: 100,
-              padding: '9px 18px',
-              cursor: 'pointer',
-              color: '#fff',
-              fontSize: 13,
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              transition: 'all 0.2s ease',
-              boxShadow: cartItem
-                ? '0 4px 12px rgba(16,185,129,0.3)'
-                : '0 4px 12px rgba(255,107,53,0.3)',
-            }}
-            onMouseEnter={e => (e.currentTarget.style.transform = 'scale(1.05)')}
-            onMouseLeave={e => (e.currentTarget.style.transform = '')}
+            className={cn(
+              'h-8 gap-1.5 rounded-lg px-3 text-xs font-semibold shadow-2xs transition-colors',
+              cartItem
+                ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                : 'bg-[#111827] text-white hover:bg-[#1f2937]'
+            )}
           >
-            {cartItem ? `✓ Added (${cartItem.quantity})` : '+ Add'}
-          </button>
+            {cartItem ? (
+              <>
+                <Check className="h-3.5 w-3.5" />
+                Added ({cartItem.quantity})
+              </>
+            ) : (
+              <>
+                <Plus className="h-3.5 w-3.5" />
+                Add
+              </>
+            )}
+          </Button>
         </div>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 }
